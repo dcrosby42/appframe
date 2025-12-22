@@ -40,7 +40,7 @@ entries=(
   "https://unpkg.com/flexsearch/dist/flexsearch.bundle.js|$REPO_ROOT/js/vendor/flexsearch.bundle.js"
   "https://raw.githubusercontent.com/nextapps-de/flexsearch/master/README.md|$DOCS_VENDOR_ROOT/flexsearch/homepage.md"
   "https://raw.githubusercontent.com/nextapps-de/flexsearch/master/README.md|$DOCS_VENDOR_ROOT/flexsearch/docs.md"
-  "https://unpkg.com/marked/marked.min.js|$REPO_ROOT/js/vendor/marked.min.js"
+  "https://cdn.jsdelivr.net/npm/marked/lib/marked.esm.js|$REPO_ROOT/js/vendor/marked.esm.js"
   "https://raw.githubusercontent.com/markedjs/marked/master/README.md|$DOCS_VENDOR_ROOT/marked/homepage.md"
   "https://raw.githubusercontent.com/markedjs/marked/master/README.md|$DOCS_VENDOR_ROOT/marked/docs.md"
   "https://unpkg.com/split.js/dist/split.min.js|$REPO_ROOT/js/vendor/split.min.js"

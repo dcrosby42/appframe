@@ -18,6 +18,21 @@ const escapeHtml = (value) =>
 // Escape user-provided strings for HTML attributes.
 const escapeAttr = (value) => escapeHtml(value).replace(/"/g, '&quot;');
 
+const renderMarkdown = (value) => {
+  if (
+    typeof window !== 'undefined' &&
+    window.marked &&
+    typeof window.marked.parse === 'function'
+  ) {
+    return window.marked.parse(value);
+  }
+  const escaped = escapeHtml(value);
+  return `<pre style="white-space: pre-wrap; margin: 12px 0 0;">${escaped}</pre>`;
+};
+
+const isMarkdownDoc = (docId) =>
+  docId.toLowerCase().endsWith('.md') || docId.toLowerCase().endsWith('.markdown');
+
 // Highlight the first match of query inside text.
 const highlightMatch = (text, query) => {
   if (!query) return escapeHtml(text);
@@ -244,8 +259,13 @@ const editorTemplate = (state) => {
     return '<p>No document selected.</p>';
   }
   const docId = escapeHtml(state.activeId);
-  const body = escapeHtml(state.docs[state.activeId] || '');
-  return `<h3>${docId}</h3><pre style="white-space: pre-wrap; margin: 12px 0 0;">${body}</pre>`;
+  const rawBody = state.docs[state.activeId] || '';
+  const body = isMarkdownDoc(state.activeId)
+    ? `<div class="markdown-body">${renderMarkdown(rawBody)}</div>`
+    : `<pre style="white-space: pre-wrap; margin: 12px 0 0;">${escapeHtml(
+      rawBody
+    )}</pre>`;
+  return `<h3>${docId}</h3>${body}`;
 };
 
 // Render search results list.
@@ -407,25 +427,29 @@ const appTemplate = () => {
 };
 
 // Bottom panel content.
-const bottomTemplate = () => `
-  <header class="bottom-header">
-    <h2>Console</h2>
-    <button class="text-button" data-action="toggle-bottom" title="Toggle bottom panel (Ctrl+J)" @onclick="onToggleBottom">
-      Hide
-    </button>
-  </header>
-  <div class="bottom-content">
-    <p>Debug output and command entry will appear here.</p>
-    <pre>- Ctrl/Cmd+P: open palette
+const bottomTemplate = () => {
+  const consoleMarkdown = `Debug output and command entry will appear here.
+
+- Ctrl/Cmd+P: open palette
 - Esc: close palette
 - Up/Down: move selection
 - Enter: execute selection
 - Ctrl/Cmd+B: toggle sidebar
 - Ctrl/Cmd+J: toggle bottom panel
 - Ctrl/Cmd+1: explorer
-- Ctrl/Cmd+2: search</pre>
-  </div>
-`;
+- Ctrl/Cmd+2: search`;
+  return `
+    <header class="bottom-header">
+      <h2>Console</h2>
+      <button class="text-button" data-action="toggle-bottom" title="Toggle bottom panel (Ctrl+J)" @onclick="onToggleBottom">
+        Hide
+      </button>
+    </header>
+    <div class="bottom-content markdown-body">
+      ${renderMarkdown(consoleMarkdown)}
+    </div>
+  `;
+};
 
 // Command palette overlay template.
 const paletteTemplate = () => {

@@ -353,6 +353,47 @@ button {
   box-shadow: var(--shadow);
 }
 
+.markdown-body {
+  color: inherit;
+  line-height: 1.5;
+}
+
+.markdown-body h1,
+.markdown-body h2,
+.markdown-body h3 {
+  margin: 0 0 12px 0;
+}
+
+.markdown-body p {
+  margin: 0 0 12px 0;
+}
+
+.markdown-body ul,
+.markdown-body ol {
+  margin: 0 0 12px 18px;
+  padding: 0;
+}
+
+.markdown-body code {
+  font-family: "SFMono-Regular", "Menlo", "Monaco", monospace;
+  font-size: 0.9em;
+  background: var(--panel-2);
+  padding: 2px 4px;
+  border-radius: 4px;
+}
+
+.markdown-body pre {
+  background: var(--panel-2);
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  overflow: auto;
+}
+
+.markdown-body pre code {
+  background: transparent;
+  padding: 0;
+}
+
 .bottom-panel {
   height: var(--bottom-height);
   border-top: 1px solid var(--border);
