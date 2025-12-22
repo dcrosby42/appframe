@@ -5,6 +5,8 @@
 - `css/app.css` holds all styles, themes, and layout rules.
 - `js/app.js` contains application state, rendering, and UI behavior.
 - `js/mitt.js` provides the lightweight event bus used by the app.
+- `js/vendor/` and `css/vendor/` hold vendored dependency files (see `scripts/fetch-deps-and-docs.sh`).
+- `docs/{dep}/` contains locally cached dependency homepages and docs for reference.
 - `data/text-docs.json` is the sample in-memory document store.
 - `scripts/` contains helper utilities (optional; not required to run the app).
 
@@ -12,6 +14,7 @@
 - `python3 -m http.server` runs a simple local server from the repo root. Open `http://localhost:8000` to use the app.
 - Any static server works (e.g., `npx serve`), but there is no build step or bundler.
 - There are no automated tests or build scripts in this repository.
+- `scripts/fetch-deps-and-docs.sh` downloads vendor JS/CSS plus docs into `js/vendor/`, `css/vendor/`, and `docs/`.
 
 ## Coding Style & Naming Conventions
 - Indentation: 2 spaces in HTML/CSS/JS.
