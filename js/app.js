@@ -5,53 +5,54 @@ const paletteInput = document.querySelector('[data-role="palette-input"]');
 const paletteResults = document.querySelector('[data-role="palette-results"]');
 const tabList = document.querySelector('[data-role="tab-list"]');
 const editorContent = document.querySelector('[data-role="editor-content"]');
+const fileList = document.querySelector('[data-role="file-list"]');
+
+const bus = window.mitt ? window.mitt() : { on() {}, emit() {} };
 
 const state = {
   docs: {},
   activeId: null,
   error: null,
+  leftOpen: true,
+  bottomOpen: true,
+  paletteOpen: false,
+  theme: 'system',
 };
 
 const paletteState = {
   items: [],
   selectedIndex: 0,
+  query: '',
+};
+
+const setState = (partial) => {
+  Object.assign(state, partial);
+  bus.emit('state:change', state);
 };
 
 const toggleLeft = () => {
-  if (!leftPanel) return;
-  leftPanel.classList.toggle('is-collapsed');
+  setState({ leftOpen: !state.leftOpen });
 };
 
 const toggleBottom = () => {
-  if (!bottomPanel) return;
-  bottomPanel.classList.toggle('is-collapsed');
+  setState({ bottomOpen: !state.bottomOpen });
 };
 
 const showPalette = () => {
-  if (!palette) return;
-  palette.classList.remove('is-hidden');
-  palette.setAttribute('aria-hidden', 'false');
-  if (paletteInput) {
-    paletteInput.value = '';
-    paletteInput.focus();
-  }
-  renderPalette('');
+  paletteState.query = '';
+  paletteState.selectedIndex = 0;
+  setState({ paletteOpen: true });
 };
 
 const hidePalette = () => {
-  if (!palette) return;
-  palette.classList.add('is-hidden');
-  palette.setAttribute('aria-hidden', 'true');
+  setState({ paletteOpen: false });
 };
 
-const isPaletteOpen = () =>
-  !!palette && !palette.classList.contains('is-hidden');
+const isPaletteOpen = () => state.paletteOpen;
 
 const setActiveDoc = (docId) => {
   if (!state.docs[docId]) return;
-  state.activeId = docId;
-  renderTabs();
-  renderEditor();
+  setState({ activeId: docId });
 };
 
 const renderTabs = () => {
@@ -68,6 +69,24 @@ const renderTabs = () => {
       button.classList.add('is-active');
     }
     tabList.appendChild(button);
+  });
+};
+
+const renderExplorer = () => {
+  if (!fileList) return;
+  fileList.innerHTML = '';
+  Object.keys(state.docs).forEach((docId) => {
+    const item = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'file-button';
+    button.dataset.docId = docId;
+    button.textContent = docId;
+    if (docId === state.activeId) {
+      button.classList.add('is-active');
+    }
+    item.appendChild(button);
+    fileList.appendChild(item);
   });
 };
 
@@ -99,6 +118,39 @@ const renderEditor = () => {
   editorContent.appendChild(body);
 };
 
+const renderPanels = () => {
+  if (leftPanel) {
+    leftPanel.classList.toggle('is-collapsed', !state.leftOpen);
+  }
+  if (bottomPanel) {
+    bottomPanel.classList.toggle('is-collapsed', !state.bottomOpen);
+  }
+  if (palette) {
+    palette.classList.toggle('is-hidden', !state.paletteOpen);
+    palette.setAttribute('aria-hidden', state.paletteOpen ? 'false' : 'true');
+  }
+  if (state.paletteOpen && paletteInput) {
+    paletteInput.focus();
+  }
+  if (state.theme === 'light') {
+    document.documentElement.setAttribute('data-theme', 'light');
+  } else if (state.theme === 'dark') {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  } else {
+    document.documentElement.removeAttribute('data-theme');
+  }
+};
+
+const renderApp = () => {
+  renderPanels();
+  renderTabs();
+  renderExplorer();
+  renderEditor();
+  if (state.paletteOpen) {
+    renderPalette(paletteState.query);
+  }
+};
+
 const commands = [
   {
     id: 'toggle-left',
@@ -114,6 +166,16 @@ const commands = [
     id: 'close-palette',
     label: 'Close command palette',
     run: hidePalette,
+  },
+  {
+    id: 'toggle-theme',
+    label: 'Toggle theme',
+    run: () => {
+      const nextTheme =
+        state.theme === 'light' ? 'dark' : state.theme === 'dark' ? 'system' : 'light';
+      setState({ theme: nextTheme });
+      persistState();
+    },
   },
 ];
 
@@ -144,7 +206,6 @@ const buildPaletteItems = (query) => {
 const renderPalette = (query) => {
   if (!paletteResults) return;
   paletteState.items = buildPaletteItems(query);
-  paletteState.selectedIndex = 0;
   paletteResults.innerHTML = '';
 
   if (paletteState.items.length === 0) {
@@ -166,6 +227,10 @@ const renderPalette = (query) => {
     }
     paletteResults.appendChild(button);
   });
+
+  if (paletteInput) {
+    paletteInput.value = query;
+  }
 };
 
 const movePaletteSelection = (direction) => {
@@ -174,7 +239,7 @@ const movePaletteSelection = (direction) => {
   const nextIndex = paletteState.selectedIndex + direction;
   paletteState.selectedIndex =
     nextIndex < 0 ? lastIndex : nextIndex > lastIndex ? 0 : nextIndex;
-  renderPalette(paletteInput ? paletteInput.value : '');
+  renderPalette(paletteState.query);
 };
 
 const executePaletteSelection = () => {
@@ -197,14 +262,14 @@ const loadDocs = async () => {
       throw new Error(`Failed to load docs (${response.status})`);
     }
     const docs = await response.json();
-    state.docs = docs;
-    state.activeId = Object.keys(docs)[0] || null;
-    state.error = null;
+    setState({
+      docs,
+      activeId: Object.keys(docs)[0] || null,
+      error: null,
+    });
   } catch (error) {
-    state.error = 'Unable to load documents. Check the data file.';
+    setState({ error: 'Unable to load documents. Check the data file.' });
   }
-  renderTabs();
-  renderEditor();
 };
 
 document.addEventListener('click', (event) => {
@@ -223,7 +288,21 @@ document.addEventListener('click', (event) => {
     showPalette();
   }
 
+  if (target.matches('[data-action="toggle-theme"]')) {
+    const nextTheme =
+      state.theme === 'light' ? 'dark' : state.theme === 'dark' ? 'system' : 'light';
+    setState({ theme: nextTheme });
+    persistState();
+  }
+
   if (target.matches('[data-role="tab-list"] .tab')) {
+    const docId = target.dataset.docId;
+    if (docId) {
+      setActiveDoc(docId);
+    }
+  }
+
+  if (target.matches('[data-role="file-list"] .file-button')) {
     const docId = target.dataset.docId;
     if (docId) {
       setActiveDoc(docId);
@@ -269,9 +348,20 @@ document.addEventListener('keydown', (event) => {
       executePaletteSelection();
     }
   }
+
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'b') {
+    event.preventDefault();
+    toggleLeft();
+  }
+
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'j') {
+    event.preventDefault();
+    toggleBottom();
+  }
 });
 
 document.addEventListener('DOMContentLoaded', () => {
+  restoreState();
   loadDocs();
 });
 
@@ -279,6 +369,47 @@ if (paletteInput) {
   paletteInput.addEventListener('input', (event) => {
     const target = event.target;
     if (!(target instanceof HTMLInputElement)) return;
-    renderPalette(target.value);
+    paletteState.query = target.value;
+    renderPalette(paletteState.query);
   });
 }
+
+bus.on('state:change', renderApp);
+renderApp();
+
+const PERSIST_KEY = 'appframe:ui';
+
+const persistState = () => {
+  const payload = {
+    leftOpen: state.leftOpen,
+    bottomOpen: state.bottomOpen,
+    activeId: state.activeId,
+    theme: state.theme,
+  };
+  localStorage.setItem(PERSIST_KEY, JSON.stringify(payload));
+};
+
+const restoreState = () => {
+  const raw = localStorage.getItem(PERSIST_KEY);
+  if (!raw) return;
+  try {
+    const parsed = JSON.parse(raw);
+    setState({
+      leftOpen:
+        typeof parsed.leftOpen === 'boolean' ? parsed.leftOpen : state.leftOpen,
+      bottomOpen:
+        typeof parsed.bottomOpen === 'boolean'
+          ? parsed.bottomOpen
+          : state.bottomOpen,
+      activeId: typeof parsed.activeId === 'string' ? parsed.activeId : state.activeId,
+      theme:
+        parsed.theme === 'light' || parsed.theme === 'dark' || parsed.theme === 'system'
+          ? parsed.theme
+          : state.theme,
+    });
+  } catch (error) {
+    localStorage.removeItem(PERSIST_KEY);
+  }
+};
+
+bus.on('state:change', persistState);

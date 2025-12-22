@@ -20,18 +20,17 @@
       <aside class="sidebar is-open" data-panel="left" aria-label="Sidebar">
         <header class="sidebar-header">
           <h2>Explorer</h2>
-          <button class="text-button" data-action="toggle-left">Hide</button>
+          <div class="sidebar-actions">
+            <button class="text-button" data-action="toggle-theme">Theme</button>
+            <button class="text-button" data-action="toggle-left">Hide</button>
+          </div>
         </header>
 
         <section class="accordion">
           <div class="accordion-item">
             <button class="accordion-trigger">Files</button>
             <div class="accordion-panel">
-              <ul>
-                <li>notes.md</li>
-                <li>draft.txt</li>
-                <li>ideas.md</li>
-              </ul>
+              <ul class="file-list" data-role="file-list"></ul>
             </div>
           </div>
           <div class="accordion-item">
@@ -77,6 +76,7 @@
       </div>
     </div>
 
+    <script src="js/mitt.js"></script>
     <script src="js/app.js"></script>
   </body>
 </html>
