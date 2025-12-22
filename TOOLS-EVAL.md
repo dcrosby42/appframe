@@ -21,8 +21,8 @@
 
 ### navigo.js
 
-- Homepage: https://krasimir.github.io/navigo/
-- Docs: https://krasimir.github.io/navigo/
+- Homepage: https://github.com/krasimir/navigo
+- Docs:https://github.com/krasimir/navigo/blob/master/DOCUMENTATION.md
 - CDN (example): https://unpkg.com/navigo/lib/navigo.min.js
 
 - Hash-based SPA navigation aligns with zero-build and static hosting via a simple web server.
