@@ -51,19 +51,11 @@
 
       <main class="workbench" aria-label="Workbench">
         <div class="tabs">
-          <div class="tab-list" role="tablist">
-            <button class="tab is-active" role="tab">notes.md</button>
-            <button class="tab" role="tab">draft.txt</button>
-            <button class="tab" role="tab">ideas.md</button>
-          </div>
+          <div class="tab-list" role="tablist" data-role="tab-list"></div>
           <button class="text-button" data-action="toggle-palette">Cmd</button>
         </div>
         <section class="editor-area" aria-label="Editor">
-          <div class="editor-placeholder">
-            <h3>notes.md</h3>
-            <p>Welcome to Appframe. This is placeholder content.</p>
-            <p>Use the activity bar and tabs to switch views.</p>
-          </div>
+          <div class="editor-placeholder" data-role="editor-content"></div>
         </section>
       </main>
     </div>
