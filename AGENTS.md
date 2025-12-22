@@ -1,31 +1,34 @@
 # Repository Guidelines
 
 ## Project Structure & Module Organization
-
-This repository is currently empty (no source, test, or asset directories are present). When you add code, keep the structure explicit and predictable. A common layout is `src/` for production code, `tests/` for automated tests, and `assets/` for static files (images, fixtures, or templates). If you introduce configuration files, keep them at the repo root (for example, `package.json`, `pyproject.toml`, or `Makefile`) so tooling is easy to discover.
+- `index.html` is the single-page app shell and mounts the UI layout.
+- `css/app.css` holds all styles, themes, and layout rules.
+- `js/app.js` contains application state, rendering, and UI behavior.
+- `js/mitt.js` provides the lightweight event bus used by the app.
+- `data/text-docs.json` is the sample in-memory document store.
+- `scripts/` contains helper utilities (optional; not required to run the app).
 
 ## Build, Test, and Development Commands
-
-No build or test commands are defined yet. Once you add tooling, document the primary commands here with short explanations. Example format:
-
-```sh
-npm run build   # compile production assets
-npm test        # run the test suite
-make dev        # start local development server
-```
+- `python3 -m http.server` runs a simple local server from the repo root. Open `http://localhost:8000` to use the app.
+- Any static server works (e.g., `npx serve`), but there is no build step or bundler.
+- There are no automated tests or build scripts in this repository.
 
 ## Coding Style & Naming Conventions
-
-No formatting or linting tools are configured yet. When adding them, standardize on one formatter and one linter per language, and record the canonical command (for example, `npm run lint` or `ruff check`). Use consistent indentation (2 or 4 spaces, not mixed) and keep file and directory names lowercase with hyphens or underscores, depending on the language conventions you adopt.
+- Indentation: 2 spaces in HTML/CSS/JS.
+- Keep markup semantic and minimal; prefer data attributes for hooks (e.g., `data-role`, `data-panel`).
+- CSS uses custom properties in `:root` and theme overrides in `[data-theme="light"]` / `[data-theme="dark"]`.
+- JS favors small, pure render functions and explicit state updates via `setState`.
 
 ## Testing Guidelines
-
-There is no test framework in place. When tests are introduced, keep test files colocated under `tests/` or alongside code (for example, `src/foo.test.ts`), and make sure the primary test command is deterministic and CI-friendly. Prefer descriptive test names that read as behavior, such as `creates_user_with_default_role`.
+- No test framework is currently configured.
+- If you add tests, keep them lightweight and document how to run them in this file.
 
 ## Commit & Pull Request Guidelines
+- Recent commits use short, sentence-style summaries (e.g., "PLAN5 and PLAN6 executed").
+- Use clear, imperative summaries and keep commits focused on one change.
+- PRs should include a brief description, screenshots for UI changes, and links to relevant plans or issues.
 
-This directory is not currently a Git repository, so no commit history or conventions can be inferred. If you initialize Git, adopt a simple, consistent commit style (for example, `feat: add auth service` or `fix: handle empty input`). Pull requests should include a clear summary, testing notes, and any relevant screenshots or logs for UI or CLI changes.
-
-## Security & Configuration Tips
-
-Avoid committing secrets. If you add environment configuration, document required variables in a root-level `README.md` or `.env.example` and keep real secrets in a secure store.
+## Configuration & Data Notes
+- The demo data lives in `data/text-docs.json`; keep it small and human-readable.
+- State persistence is stored in `localStorage` under `appframe:ui`.
+- `PLAN*.md` files capture the implementation roadmap and decisions; agents should read them for core context.
