@@ -293,8 +293,8 @@ const appTemplate = () => {
       const isActive = docId === state.activeId ? 'is-active' : '';
       return `
         <button class="tab ${isActive}" type="button" role="tab" data-doc-id="${escapeAttr(
-          docId
-        )}" @onclick="onTabClick">
+        docId
+      )}" @onclick="onTabClick">
           <span class="tab-badge">${escapeHtml(badge)}</span>
           <span>${escapeHtml(docId)}</span>
         </button>
@@ -308,8 +308,8 @@ const appTemplate = () => {
       return `
         <li>
           <button class="file-button ${isActive}" type="button" data-doc-id="${escapeAttr(
-            docId
-          )}" @onclick="onFileClick">
+        docId
+      )}" @onclick="onFileClick">
             <span class="file-badge">${escapeHtml(badge)}</span>
             <span>${escapeHtml(docId)}</span>
           </button>
@@ -320,14 +320,12 @@ const appTemplate = () => {
 
   return `
     <aside class="activity-bar" aria-label="Activity Bar">
-      <button class="activity-button ${
-        state.activeActivity === 'explorer' ? 'is-active' : ''
-      }" data-activity="explorer" title="Explorer (Ctrl+1)" @onclick="onActivityClick">
+      <button class="activity-button ${state.activeActivity === 'explorer' ? 'is-active' : ''
+    }" data-activity="explorer" title="Explorer (Ctrl+1)" @onclick="onActivityClick">
         E
       </button>
-      <button class="activity-button ${
-        state.activeActivity === 'search' ? 'is-active' : ''
-      }" data-activity="search" title="Search (Ctrl+2)" @onclick="onActivityClick">
+      <button class="activity-button ${state.activeActivity === 'search' ? 'is-active' : ''
+    }" data-activity="search" title="Search (Ctrl+2)" @onclick="onActivityClick">
         S
       </button>
     </aside>
@@ -366,8 +364,8 @@ const appTemplate = () => {
           <div class="search-panel">
             <label class="search-label" for="sidebar-search">Search</label>
             <input id="sidebar-search" type="text" placeholder="Search docs..." data-role="search-input" value="${escapeAttr(
-              state.searchQuery
-            )}" @oninput="onSearchInput" />
+      state.searchQuery
+    )}" @oninput="onSearchInput" />
             <div class="search-results" data-role="search-results">
               ${searchResultsTemplate(state)}
             </div>
@@ -419,8 +417,8 @@ const paletteTemplate = () => {
   return `
     <div class="palette-dialog" role="dialog" aria-modal="true" aria-label="Command Palette">
       <input type="text" placeholder="Type a command..." data-role="palette-input" value="${escapeAttr(
-        state.paletteQuery
-      )}" @oninput="onPaletteInput" />
+    state.paletteQuery
+  )}" @oninput="onPaletteInput" />
       <div class="palette-results" data-role="palette-results">
         ${paletteResultsTemplate(state)}
       </div>
@@ -527,6 +525,36 @@ if (palettePanel) {
     events: paletteEvents,
   });
   palettePanel.addEventListener('click', paletteEvents.onPaletteBackdrop);
+}
+
+if (appShell) {
+  // Codex added this to fix the initial-tab-responsiveness issue
+  appShell.addEventListener('click', (event) => {
+    if (!(event.target instanceof Element)) return;
+    const tab = event.target.closest('.tab');
+    if (tab && !tab.onclick) {
+      const docId = tab.getAttribute('data-doc-id');
+      if (docId) {
+        appStore.setActiveDoc(docId);
+      }
+      return;
+    }
+    const fileButton = event.target.closest('.file-button');
+    if (fileButton && !fileButton.onclick) {
+      const docId = fileButton.getAttribute('data-doc-id');
+      if (docId) {
+        appStore.setActiveDoc(docId);
+      }
+      return;
+    }
+    const searchButton = event.target.closest('.search-item');
+    if (searchButton && !searchButton.onclick) {
+      const docId = searchButton.getAttribute('data-doc-id');
+      if (docId) {
+        appStore.setActiveDoc(docId);
+      }
+    }
+  });
 }
 
 const applyShellState = (state) => {
