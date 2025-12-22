@@ -97,6 +97,10 @@ button {
   min-height: 0;
 }
 
+.app.is-sidebar-collapsed {
+  grid-template-columns: var(--activity-width) 0 1fr;
+}
+
 .activity-bar {
   background: var(--panel-2);
   border-right: 1px solid var(--border);

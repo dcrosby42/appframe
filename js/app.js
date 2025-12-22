@@ -6,6 +6,7 @@ const paletteResults = document.querySelector('[data-role="palette-results"]');
 const tabList = document.querySelector('[data-role="tab-list"]');
 const editorContent = document.querySelector('[data-role="editor-content"]');
 const fileList = document.querySelector('[data-role="file-list"]');
+const appShell = document.querySelector('.app');
 const activityButtons = Array.from(document.querySelectorAll('[data-activity]'));
 const sidebarViews = Array.from(document.querySelectorAll('[data-view]'));
 const sidebarTitle = document.querySelector('[data-role="sidebar-title"]');
@@ -198,6 +199,9 @@ const renderEditor = () => {
 };
 
 const renderPanels = () => {
+  if (appShell) {
+    appShell.classList.toggle('is-sidebar-collapsed', !state.leftOpen);
+  }
   if (leftPanel) {
     leftPanel.classList.toggle('is-collapsed', !state.leftOpen);
   }
