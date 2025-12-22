@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Appframe</title>
+    <link rel="stylesheet" href="css/app.css" />
+  </head>
+  <body>
+    <div class="app">
+      <aside class="activity-bar" aria-label="Activity Bar">
+        <button class="activity-button is-active" data-activity="explorer" title="Explorer">
+          E
+        </button>
+        <button class="activity-button" data-activity="search" title="Search">
+          S
+        </button>
+      </aside>
+
+      <aside class="sidebar is-open" data-panel="left" aria-label="Sidebar">
+        <header class="sidebar-header">
+          <h2>Explorer</h2>
+          <button class="text-button" data-action="toggle-left">Hide</button>
+        </header>
+
+        <section class="accordion">
+          <div class="accordion-item">
+            <button class="accordion-trigger">Files</button>
+            <div class="accordion-panel">
+              <ul>
+                <li>notes.md</li>
+                <li>draft.txt</li>
+                <li>ideas.md</li>
+              </ul>
+            </div>
+          </div>
+          <div class="accordion-item">
+            <button class="accordion-trigger">Metadata</button>
+            <div class="accordion-panel">
+              <p>Author, tags, modified dates</p>
+            </div>
+          </div>
+          <div class="accordion-item">
+            <button class="accordion-trigger">Search</button>
+            <div class="accordion-panel">
+              <p>Index placeholder</p>
+            </div>
+          </div>
+        </section>
+      </aside>
+
+      <main class="workbench" aria-label="Workbench">
+        <div class="tabs">
+          <div class="tab-list" role="tablist">
+            <button class="tab is-active" role="tab">notes.md</button>
+            <button class="tab" role="tab">draft.txt</button>
+            <button class="tab" role="tab">ideas.md</button>
+          </div>
+          <button class="text-button" data-action="toggle-palette">Cmd</button>
+        </div>
+        <section class="editor-area" aria-label="Editor">
+          <div class="editor-placeholder">
+            <h3>notes.md</h3>
+            <p>Welcome to Appframe. This is placeholder content.</p>
+            <p>Use the activity bar and tabs to switch views.</p>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <section class="bottom-panel is-open" data-panel="bottom" aria-label="Bottom Panel">
+      <header class="bottom-header">
+        <h2>Console</h2>
+        <button class="text-button" data-action="toggle-bottom">Hide</button>
+      </header>
+      <div class="bottom-content">
+        <p>Debug output and command entry will appear here.</p>
+      </div>
+    </section>
+
+    <div class="command-palette is-hidden" data-panel="palette" aria-hidden="true">
+      <div class="palette-dialog" role="dialog" aria-modal="true" aria-label="Command Palette">
+        <input type="text" placeholder="Type a command..." />
+        <div class="palette-results">
+          <div class="palette-item">Open file</div>
+          <div class="palette-item">Toggle sidebar</div>
+          <div class="palette-item">Switch theme</div>
+        </div>
+      </div>
+    </div>
+
+    <script src="js/app.js"></script>
+  </body>
+</html>

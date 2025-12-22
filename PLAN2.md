@@ -2,11 +2,11 @@
 
 ## High-Level Chunks
 
-1) Skeleton UI + layout shell (activity bar, sidebars, tabs, bottom panel, command palette stub).
-2) State + events wiring (mitt bus + plain state, panel toggles, active tab).
-3) Data loading (load `data/text-docs.json`, populate tabs, basic editor view).
-4) Search + command palette (index docs, open files, quick actions).
-5) Polish + persistence (theme toggle, layout persistence, keybindings).
+1) Skeleton UI + layout shell (activity bar, sidebars, tabs, bottom panel, command palette stub). See `PLAN2.md`.
+2) State + events wiring (mitt bus + plain state, panel toggles, active tab). See `PLAN3.md`.
+3) Data loading (load `data/text-docs.json`, populate tabs, basic editor view). See `PLAN4.md`.
+4) Search + command palette (index docs, open files, quick actions). See `PLAN5.md`.
+5) Polish + persistence (theme toggle, layout persistence, keybindings). See `PLAN6.md`.
 
 ## Next Chunk: Skeleton UI + Layout Shell
 
