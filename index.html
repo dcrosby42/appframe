@@ -9,40 +9,47 @@
   <body>
     <div class="app">
       <aside class="activity-bar" aria-label="Activity Bar">
-        <button class="activity-button is-active" data-activity="explorer" title="Explorer">
+        <button class="activity-button is-active" data-activity="explorer" title="Explorer (Ctrl+1)">
           E
         </button>
-        <button class="activity-button" data-activity="search" title="Search">
+        <button class="activity-button" data-activity="search" title="Search (Ctrl+2)">
           S
         </button>
       </aside>
 
       <aside class="sidebar is-open" data-panel="left" aria-label="Sidebar">
         <header class="sidebar-header">
-          <h2>Explorer</h2>
+          <h2 data-role="sidebar-title">Explorer</h2>
           <div class="sidebar-actions">
-            <button class="text-button" data-action="toggle-theme">Theme</button>
-            <button class="text-button" data-action="toggle-left">Hide</button>
+            <button class="text-button" data-action="toggle-theme" title="Toggle theme">
+              Theme
+            </button>
+            <button class="text-button" data-action="toggle-left" title="Toggle sidebar (Ctrl+B)">
+              Hide
+            </button>
           </div>
         </header>
 
         <section class="accordion">
-          <div class="accordion-item">
-            <button class="accordion-trigger">Files</button>
-            <div class="accordion-panel">
-              <ul class="file-list" data-role="file-list"></ul>
+          <div class="sidebar-view" data-view="explorer">
+            <div class="accordion-item">
+              <button class="accordion-trigger" aria-expanded="true">Files</button>
+              <div class="accordion-panel">
+                <ul class="file-list" data-role="file-list"></ul>
+              </div>
+            </div>
+            <div class="accordion-item">
+              <button class="accordion-trigger" aria-expanded="true">Metadata</button>
+              <div class="accordion-panel">
+                <p>Author, tags, modified dates</p>
+              </div>
             </div>
           </div>
-          <div class="accordion-item">
-            <button class="accordion-trigger">Metadata</button>
-            <div class="accordion-panel">
-              <p>Author, tags, modified dates</p>
-            </div>
-          </div>
-          <div class="accordion-item">
-            <button class="accordion-trigger">Search</button>
-            <div class="accordion-panel">
-              <p>Index placeholder</p>
+          <div class="sidebar-view is-hidden" data-view="search">
+            <div class="search-panel">
+              <label class="search-label" for="sidebar-search">Search</label>
+              <input id="sidebar-search" type="text" placeholder="Search docs..." data-role="search-input" />
+              <div class="search-results" data-role="search-results"></div>
             </div>
           </div>
         </section>
@@ -51,7 +58,9 @@
       <main class="workbench" aria-label="Workbench">
         <div class="tabs">
           <div class="tab-list" role="tablist" data-role="tab-list"></div>
-          <button class="text-button" data-action="toggle-palette">Cmd</button>
+          <button class="text-button" data-action="toggle-palette" title="Command palette (Ctrl+P)">
+            Cmd
+          </button>
         </div>
         <section class="editor-area" aria-label="Editor">
           <div class="editor-placeholder" data-role="editor-content"></div>
@@ -62,7 +71,9 @@
     <section class="bottom-panel is-open" data-panel="bottom" aria-label="Bottom Panel">
       <header class="bottom-header">
         <h2>Console</h2>
-        <button class="text-button" data-action="toggle-bottom">Hide</button>
+        <button class="text-button" data-action="toggle-bottom" title="Toggle bottom panel (Ctrl+J)">
+          Hide
+        </button>
       </header>
       <div class="bottom-content">
         <p>Debug output and command entry will appear here.</p>

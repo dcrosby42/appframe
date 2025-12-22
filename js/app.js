@@ -6,6 +6,11 @@ const paletteResults = document.querySelector('[data-role="palette-results"]');
 const tabList = document.querySelector('[data-role="tab-list"]');
 const editorContent = document.querySelector('[data-role="editor-content"]');
 const fileList = document.querySelector('[data-role="file-list"]');
+const activityButtons = Array.from(document.querySelectorAll('[data-activity]'));
+const sidebarViews = Array.from(document.querySelectorAll('[data-view]'));
+const sidebarTitle = document.querySelector('[data-role="sidebar-title"]');
+const searchInput = document.querySelector('[data-role="search-input"]');
+const searchResults = document.querySelector('[data-role="search-results"]');
 
 const bus = window.mitt ? window.mitt() : { on() {}, emit() {} };
 
@@ -17,12 +22,63 @@ const state = {
   bottomOpen: true,
   paletteOpen: false,
   theme: 'system',
+  activeActivity: 'explorer',
+  searchQuery: '',
 };
 
 const paletteState = {
   items: [],
   selectedIndex: 0,
   query: '',
+};
+
+const escapeHtml = (value) =>
+  value.replace(/[&<>"']/g, (char) => {
+    const map = {
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;',
+    };
+    return map[char] || char;
+  });
+
+const highlightMatch = (text, query) => {
+  if (!query) return escapeHtml(text);
+  const lower = text.toLowerCase();
+  const needle = query.toLowerCase();
+  const index = lower.indexOf(needle);
+  if (index === -1) return escapeHtml(text);
+  const before = escapeHtml(text.slice(0, index));
+  const match = escapeHtml(text.slice(index, index + needle.length));
+  const after = escapeHtml(text.slice(index + needle.length));
+  return `${before}<mark class="match">${match}</mark>${after}`;
+};
+
+const buildSnippet = (text, query) => {
+  const cleaned = text.replace(/\s+/g, ' ').trim();
+  if (!cleaned) return '';
+  const needle = query.trim().toLowerCase();
+  if (!needle) {
+    return cleaned.length > 90 ? `${cleaned.slice(0, 90)}...` : cleaned;
+  }
+  const lower = cleaned.toLowerCase();
+  const index = lower.indexOf(needle);
+  if (index === -1) {
+    return cleaned.length > 90 ? `${cleaned.slice(0, 90)}...` : cleaned;
+  }
+  const start = Math.max(0, index - 30);
+  const end = Math.min(cleaned.length, index + needle.length + 40);
+  const prefix = start > 0 ? '...' : '';
+  const suffix = end < cleaned.length ? '...' : '';
+  return `${prefix}${cleaned.slice(start, end)}${suffix}`;
+};
+
+const getDocBadge = (docId) => {
+  const parts = docId.split('.');
+  const ext = parts.length > 1 ? parts.pop() : 'file';
+  return ext.slice(0, 3).toUpperCase();
 };
 
 const setState = (partial) => {
@@ -55,6 +111,10 @@ const setActiveDoc = (docId) => {
   setState({ activeId: docId });
 };
 
+const setActiveActivity = (activity) => {
+  setState({ activeActivity: activity, leftOpen: true });
+};
+
 const renderTabs = () => {
   if (!tabList) return;
   tabList.innerHTML = '';
@@ -64,12 +124,25 @@ const renderTabs = () => {
     button.type = 'button';
     button.role = 'tab';
     button.dataset.docId = docId;
-    button.textContent = docId;
+    const badge = document.createElement('span');
+    badge.className = 'tab-badge';
+    badge.textContent = getDocBadge(docId);
+    const label = document.createElement('span');
+    label.textContent = docId;
+    button.appendChild(badge);
+    button.appendChild(label);
     if (docId === state.activeId) {
       button.classList.add('is-active');
     }
     tabList.appendChild(button);
   });
+
+  const activeTab = tabList.querySelector('.tab.is-active');
+  if (activeTab) {
+    requestAnimationFrame(() => {
+      activeTab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    });
+  }
 };
 
 const renderExplorer = () => {
@@ -81,7 +154,13 @@ const renderExplorer = () => {
     button.type = 'button';
     button.className = 'file-button';
     button.dataset.docId = docId;
-    button.textContent = docId;
+    const badge = document.createElement('span');
+    badge.className = 'file-badge';
+    badge.textContent = getDocBadge(docId);
+    const label = document.createElement('span');
+    label.textContent = docId;
+    button.appendChild(badge);
+    button.appendChild(label);
     if (docId === state.activeId) {
       button.classList.add('is-active');
     }
@@ -141,11 +220,84 @@ const renderPanels = () => {
   }
 };
 
+const renderActivity = () => {
+  activityButtons.forEach((button) => {
+    const activity = button.dataset.activity;
+    button.classList.toggle('is-active', activity === state.activeActivity);
+  });
+
+  sidebarViews.forEach((view) => {
+    view.classList.toggle('is-hidden', view.dataset.view !== state.activeActivity);
+  });
+
+  if (sidebarTitle) {
+    sidebarTitle.textContent =
+      state.activeActivity === 'search' ? 'Search' : 'Explorer';
+  }
+};
+
+const buildSearchItems = (query) => {
+  const normalized = query.trim().toLowerCase();
+  if (!normalized) return [];
+  return Object.keys(state.docs)
+    .filter((docId) => {
+      const content = state.docs[docId].toLowerCase();
+      return docId.toLowerCase().includes(normalized) || content.includes(normalized);
+    })
+    .map((docId) => ({
+      docId,
+      title: docId,
+      snippet: buildSnippet(state.docs[docId], normalized),
+    }));
+};
+
+const renderSearchResults = () => {
+  if (!searchResults) return;
+  const query = state.searchQuery.trim();
+  searchResults.innerHTML = '';
+  if (searchInput) {
+    searchInput.value = state.searchQuery;
+  }
+
+  if (!query) {
+    const empty = document.createElement('div');
+    empty.className = 'search-item';
+    empty.textContent = 'Type to search documents.';
+    searchResults.appendChild(empty);
+    return;
+  }
+
+  const items = buildSearchItems(query);
+  if (!items.length) {
+    const empty = document.createElement('div');
+    empty.className = 'search-item';
+    empty.textContent = 'No results.';
+    searchResults.appendChild(empty);
+    return;
+  }
+
+  items.forEach((item) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'search-item';
+    button.dataset.docId = item.docId;
+    if (item.docId === state.activeId) {
+      button.classList.add('is-active');
+    }
+    const titleHtml = highlightMatch(item.title, query);
+    const snippetHtml = highlightMatch(item.snippet, query);
+    button.innerHTML = `<span class="palette-title">${titleHtml}</span><span class="palette-snippet">${snippetHtml}</span>`;
+    searchResults.appendChild(button);
+  });
+};
+
 const renderApp = () => {
   renderPanels();
+  renderActivity();
   renderTabs();
   renderExplorer();
   renderEditor();
+  renderSearchResults();
   if (state.paletteOpen) {
     renderPalette(paletteState.query);
   }
@@ -185,7 +337,12 @@ const buildPaletteItems = (query) => {
 
   commands.forEach((command) => {
     if (!normalized || command.label.toLowerCase().includes(normalized)) {
-      items.push({ type: 'command', label: command.label, run: command.run });
+      items.push({
+        type: 'command',
+        title: command.label,
+        snippet: 'Command',
+        run: command.run,
+      });
     }
   });
 
@@ -196,7 +353,12 @@ const buildPaletteItems = (query) => {
       docId.toLowerCase().includes(normalized) ||
       content.includes(normalized)
     ) {
-      items.push({ type: 'doc', label: `Open ${docId}`, docId });
+      items.push({
+        type: 'doc',
+        title: `Open ${docId}`,
+        docId,
+        snippet: buildSnippet(state.docs[docId], normalized),
+      });
     }
   });
 
@@ -206,6 +368,9 @@ const buildPaletteItems = (query) => {
 const renderPalette = (query) => {
   if (!paletteResults) return;
   paletteState.items = buildPaletteItems(query);
+  if (paletteState.selectedIndex >= paletteState.items.length) {
+    paletteState.selectedIndex = 0;
+  }
   paletteResults.innerHTML = '';
 
   if (paletteState.items.length === 0) {
@@ -221,7 +386,12 @@ const renderPalette = (query) => {
     button.type = 'button';
     button.className = 'palette-item';
     button.dataset.index = String(index);
-    button.textContent = item.label;
+    const titleHtml = highlightMatch(item.title, query);
+    const snippetHtml = highlightMatch(item.snippet || '', query);
+    button.innerHTML = `<span class="palette-title">${titleHtml}</span>`;
+    if (item.snippet) {
+      button.innerHTML += `<span class="palette-snippet">${snippetHtml}</span>`;
+    }
     if (index === paletteState.selectedIndex) {
       button.classList.add('is-active');
     }
@@ -276,6 +446,24 @@ document.addEventListener('click', (event) => {
   const target = event.target;
   if (!(target instanceof Element)) return;
 
+  const activityButton = target.closest('[data-activity]');
+  if (activityButton) {
+    const activity = activityButton.getAttribute('data-activity');
+    if (activity) {
+      setActiveActivity(activity);
+    }
+  }
+
+  const accordionTrigger = target.closest('.accordion-trigger');
+  if (accordionTrigger) {
+    const item = accordionTrigger.closest('.accordion-item');
+    if (item) {
+      item.classList.toggle('is-collapsed');
+      const expanded = !item.classList.contains('is-collapsed');
+      accordionTrigger.setAttribute('aria-expanded', String(expanded));
+    }
+  }
+
   if (target.matches('[data-action="toggle-left"]')) {
     toggleLeft();
   }
@@ -295,15 +483,17 @@ document.addEventListener('click', (event) => {
     persistState();
   }
 
-  if (target.matches('[data-role="tab-list"] .tab')) {
-    const docId = target.dataset.docId;
+  const tabButton = target.closest('[data-role="tab-list"] .tab');
+  if (tabButton) {
+    const docId = tabButton.getAttribute('data-doc-id');
     if (docId) {
       setActiveDoc(docId);
     }
   }
 
-  if (target.matches('[data-role="file-list"] .file-button')) {
-    const docId = target.dataset.docId;
+  const fileButton = target.closest('[data-role="file-list"] .file-button');
+  if (fileButton) {
+    const docId = fileButton.getAttribute('data-doc-id');
     if (docId) {
       setActiveDoc(docId);
     }
@@ -313,11 +503,20 @@ document.addEventListener('click', (event) => {
     hidePalette();
   }
 
-  if (target.matches('[data-role="palette-results"] .palette-item')) {
-    const index = Number(target.dataset.index);
+  const paletteButton = target.closest('[data-role="palette-results"] .palette-item');
+  if (paletteButton) {
+    const index = Number(paletteButton.getAttribute('data-index'));
     if (!Number.isNaN(index)) {
       paletteState.selectedIndex = index;
       executePaletteSelection();
+    }
+  }
+
+  const searchButton = target.closest('[data-role="search-results"] .search-item');
+  if (searchButton) {
+    const docId = searchButton.getAttribute('data-doc-id');
+    if (docId) {
+      setActiveDoc(docId);
     }
   }
 });
@@ -358,6 +557,16 @@ document.addEventListener('keydown', (event) => {
     event.preventDefault();
     toggleBottom();
   }
+
+  if ((event.metaKey || event.ctrlKey) && event.key === '1') {
+    event.preventDefault();
+    setActiveActivity('explorer');
+  }
+
+  if ((event.metaKey || event.ctrlKey) && event.key === '2') {
+    event.preventDefault();
+    setActiveActivity('search');
+  }
 });
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -374,6 +583,14 @@ if (paletteInput) {
   });
 }
 
+if (searchInput) {
+  searchInput.addEventListener('input', (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement)) return;
+    setState({ searchQuery: target.value });
+  });
+}
+
 bus.on('state:change', renderApp);
 renderApp();
 
@@ -385,6 +602,7 @@ const persistState = () => {
     bottomOpen: state.bottomOpen,
     activeId: state.activeId,
     theme: state.theme,
+    activeActivity: state.activeActivity,
   };
   localStorage.setItem(PERSIST_KEY, JSON.stringify(payload));
 };
@@ -406,6 +624,10 @@ const restoreState = () => {
         parsed.theme === 'light' || parsed.theme === 'dark' || parsed.theme === 'system'
           ? parsed.theme
           : state.theme,
+      activeActivity:
+        parsed.activeActivity === 'search' || parsed.activeActivity === 'explorer'
+          ? parsed.activeActivity
+          : state.activeActivity,
     });
   } catch (error) {
     localStorage.removeItem(PERSIST_KEY);
