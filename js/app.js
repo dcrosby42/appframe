@@ -1,37 +1,6 @@
-const leftPanel = document.querySelector('[data-panel="left"]');
-const bottomPanel = document.querySelector('[data-panel="bottom"]');
-const palette = document.querySelector('[data-panel="palette"]');
-const paletteInput = document.querySelector('[data-role="palette-input"]');
-const paletteResults = document.querySelector('[data-role="palette-results"]');
-const tabList = document.querySelector('[data-role="tab-list"]');
-const editorContent = document.querySelector('[data-role="editor-content"]');
-const fileList = document.querySelector('[data-role="file-list"]');
 const appShell = document.querySelector('.app');
-const activityButtons = Array.from(document.querySelectorAll('[data-activity]'));
-const sidebarViews = Array.from(document.querySelectorAll('[data-view]'));
-const sidebarTitle = document.querySelector('[data-role="sidebar-title"]');
-const searchInput = document.querySelector('[data-role="search-input"]');
-const searchResults = document.querySelector('[data-role="search-results"]');
-
-const bus = window.mitt ? window.mitt() : { on() {}, emit() {} };
-
-const state = {
-  docs: {},
-  activeId: null,
-  error: null,
-  leftOpen: true,
-  bottomOpen: true,
-  paletteOpen: false,
-  theme: 'system',
-  activeActivity: 'explorer',
-  searchQuery: '',
-};
-
-const paletteState = {
-  items: [],
-  selectedIndex: 0,
-  query: '',
-};
+const bottomPanel = document.querySelector('[data-panel="bottom"]');
+const palettePanel = document.querySelector('[data-panel="palette"]');
 
 const escapeHtml = (value) =>
   value.replace(/[&<>"']/g, (char) => {
@@ -44,6 +13,8 @@ const escapeHtml = (value) =>
     };
     return map[char] || char;
   });
+
+const escapeAttr = (value) => escapeHtml(value).replace(/"/g, '&quot;');
 
 const highlightMatch = (text, query) => {
   if (!query) return escapeHtml(text);
@@ -82,165 +53,7 @@ const getDocBadge = (docId) => {
   return ext.slice(0, 3).toUpperCase();
 };
 
-const setState = (partial) => {
-  Object.assign(state, partial);
-  bus.emit('state:change', state);
-};
-
-const toggleLeft = () => {
-  setState({ leftOpen: !state.leftOpen });
-};
-
-const toggleBottom = () => {
-  setState({ bottomOpen: !state.bottomOpen });
-};
-
-const showPalette = () => {
-  paletteState.query = '';
-  paletteState.selectedIndex = 0;
-  setState({ paletteOpen: true });
-};
-
-const hidePalette = () => {
-  setState({ paletteOpen: false });
-};
-
-const isPaletteOpen = () => state.paletteOpen;
-
-const setActiveDoc = (docId) => {
-  if (!state.docs[docId]) return;
-  setState({ activeId: docId });
-};
-
-const setActiveActivity = (activity) => {
-  setState({ activeActivity: activity, leftOpen: true });
-};
-
-const renderTabs = () => {
-  if (!tabList) return;
-  tabList.innerHTML = '';
-  Object.keys(state.docs).forEach((docId) => {
-    const button = document.createElement('button');
-    button.className = 'tab';
-    button.type = 'button';
-    button.role = 'tab';
-    button.dataset.docId = docId;
-    const badge = document.createElement('span');
-    badge.className = 'tab-badge';
-    badge.textContent = getDocBadge(docId);
-    const label = document.createElement('span');
-    label.textContent = docId;
-    button.appendChild(badge);
-    button.appendChild(label);
-    if (docId === state.activeId) {
-      button.classList.add('is-active');
-    }
-    tabList.appendChild(button);
-  });
-
-  const activeTab = tabList.querySelector('.tab.is-active');
-  if (activeTab) {
-    requestAnimationFrame(() => {
-      activeTab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    });
-  }
-};
-
-const renderExplorer = () => {
-  if (!fileList) return;
-  fileList.innerHTML = '';
-  Object.keys(state.docs).forEach((docId) => {
-    const item = document.createElement('li');
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'file-button';
-    button.dataset.docId = docId;
-    const badge = document.createElement('span');
-    badge.className = 'file-badge';
-    badge.textContent = getDocBadge(docId);
-    const label = document.createElement('span');
-    label.textContent = docId;
-    button.appendChild(badge);
-    button.appendChild(label);
-    if (docId === state.activeId) {
-      button.classList.add('is-active');
-    }
-    item.appendChild(button);
-    fileList.appendChild(item);
-  });
-};
-
-const renderEditor = () => {
-  if (!editorContent) return;
-  editorContent.innerHTML = '';
-
-  if (state.error) {
-    const message = document.createElement('p');
-    message.textContent = state.error;
-    editorContent.appendChild(message);
-    return;
-  }
-
-  if (!state.activeId) {
-    const message = document.createElement('p');
-    message.textContent = 'No document selected.';
-    editorContent.appendChild(message);
-    return;
-  }
-
-  const heading = document.createElement('h3');
-  heading.textContent = state.activeId;
-  const body = document.createElement('pre');
-  body.textContent = state.docs[state.activeId];
-  body.style.whiteSpace = 'pre-wrap';
-  body.style.margin = '12px 0 0';
-  editorContent.appendChild(heading);
-  editorContent.appendChild(body);
-};
-
-const renderPanels = () => {
-  if (appShell) {
-    appShell.classList.toggle('is-sidebar-collapsed', !state.leftOpen);
-  }
-  if (leftPanel) {
-    leftPanel.classList.toggle('is-collapsed', !state.leftOpen);
-  }
-  if (bottomPanel) {
-    bottomPanel.classList.toggle('is-collapsed', !state.bottomOpen);
-  }
-  if (palette) {
-    palette.classList.toggle('is-hidden', !state.paletteOpen);
-    palette.setAttribute('aria-hidden', state.paletteOpen ? 'false' : 'true');
-  }
-  if (state.paletteOpen && paletteInput) {
-    paletteInput.focus();
-  }
-  if (state.theme === 'light') {
-    document.documentElement.setAttribute('data-theme', 'light');
-  } else if (state.theme === 'dark') {
-    document.documentElement.setAttribute('data-theme', 'dark');
-  } else {
-    document.documentElement.removeAttribute('data-theme');
-  }
-};
-
-const renderActivity = () => {
-  activityButtons.forEach((button) => {
-    const activity = button.dataset.activity;
-    button.classList.toggle('is-active', activity === state.activeActivity);
-  });
-
-  sidebarViews.forEach((view) => {
-    view.classList.toggle('is-hidden', view.dataset.view !== state.activeActivity);
-  });
-
-  if (sidebarTitle) {
-    sidebarTitle.textContent =
-      state.activeActivity === 'search' ? 'Search' : 'Explorer';
-  }
-};
-
-const buildSearchItems = (query) => {
+const buildSearchItems = (state, query) => {
   const normalized = query.trim().toLowerCase();
   if (!normalized) return [];
   return Object.keys(state.docs)
@@ -255,88 +68,131 @@ const buildSearchItems = (query) => {
     }));
 };
 
-const renderSearchResults = () => {
-  if (!searchResults) return;
-  const query = state.searchQuery.trim();
-  searchResults.innerHTML = '';
-  if (searchInput) {
-    searchInput.value = state.searchQuery;
+const getPaletteSelectedIndex = (state, items) => {
+  if (!items.length) return 0;
+  const max = items.length - 1;
+  if (state.paletteSelectedIndex < 0 || state.paletteSelectedIndex > max) {
+    return 0;
   }
-
-  if (!query) {
-    const empty = document.createElement('div');
-    empty.className = 'search-item';
-    empty.textContent = 'Type to search documents.';
-    searchResults.appendChild(empty);
-    return;
-  }
-
-  const items = buildSearchItems(query);
-  if (!items.length) {
-    const empty = document.createElement('div');
-    empty.className = 'search-item';
-    empty.textContent = 'No results.';
-    searchResults.appendChild(empty);
-    return;
-  }
-
-  items.forEach((item) => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'search-item';
-    button.dataset.docId = item.docId;
-    if (item.docId === state.activeId) {
-      button.classList.add('is-active');
-    }
-    const titleHtml = highlightMatch(item.title, query);
-    const snippetHtml = highlightMatch(item.snippet, query);
-    button.innerHTML = `<span class="palette-title">${titleHtml}</span><span class="palette-snippet">${snippetHtml}</span>`;
-    searchResults.appendChild(button);
-  });
+  return state.paletteSelectedIndex;
 };
 
-const renderApp = () => {
-  renderPanels();
-  renderActivity();
-  renderTabs();
-  renderExplorer();
-  renderEditor();
-  renderSearchResults();
-  if (state.paletteOpen) {
-    renderPalette(paletteState.query);
-  }
+const defaultState = {
+  docs: {},
+  activeId: null,
+  error: null,
+  leftOpen: true,
+  bottomOpen: true,
+  paletteOpen: false,
+  theme: 'system',
+  activeActivity: 'explorer',
+  searchQuery: '',
+  paletteQuery: '',
+  paletteSelectedIndex: 0,
 };
+
+const appStore = reef.store(
+  { ...defaultState },
+  {
+    patch(state, partial) {
+      Object.assign(state, partial);
+    },
+    toggleLeft(state) {
+      state.leftOpen = !state.leftOpen;
+    },
+    toggleBottom(state) {
+      state.bottomOpen = !state.bottomOpen;
+    },
+    showPalette(state) {
+      state.paletteOpen = true;
+      state.paletteQuery = '';
+      state.paletteSelectedIndex = 0;
+    },
+    hidePalette(state) {
+      state.paletteOpen = false;
+    },
+    setActiveDoc(state, docId) {
+      if (!state.docs[docId]) return;
+      state.activeId = docId;
+    },
+    setActiveActivity(state, activity) {
+      state.activeActivity = activity;
+      state.leftOpen = true;
+    },
+    setSearchQuery(state, query) {
+      state.searchQuery = query;
+    },
+    toggleTheme(state) {
+      state.theme =
+        state.theme === 'light' ? 'dark' : state.theme === 'dark' ? 'system' : 'light';
+    },
+    setPaletteQuery(state, query) {
+      state.paletteQuery = query;
+      state.paletteSelectedIndex = 0;
+    },
+    movePaletteSelection(state, direction) {
+      const items = buildPaletteItems(state);
+      if (!items.length) return;
+      const lastIndex = items.length - 1;
+      const currentIndex = getPaletteSelectedIndex(state, items);
+      const nextIndex = currentIndex + direction;
+      state.paletteSelectedIndex =
+        nextIndex < 0 ? lastIndex : nextIndex > lastIndex ? 0 : nextIndex;
+    },
+    executePaletteSelection(state) {
+      const items = buildPaletteItems(state);
+      const selectedIndex = getPaletteSelectedIndex(state, items);
+      const item = items[selectedIndex];
+      if (!item) return;
+      if (item.type === 'command') {
+        item.run();
+        return;
+      }
+      if (item.type === 'doc') {
+        state.activeId = item.docId;
+        state.paletteOpen = false;
+      }
+    },
+    setDocs(state, docs) {
+      state.docs = docs;
+      state.error = null;
+      const ids = Object.keys(docs);
+      if (!state.activeId || !docs[state.activeId]) {
+        state.activeId = ids[0] || null;
+      }
+    },
+    setError(state, message) {
+      state.error = message;
+    },
+  },
+  'app'
+);
 
 const commands = [
   {
     id: 'toggle-left',
     label: 'Toggle sidebar',
-    run: toggleLeft,
+    run: () => appStore.toggleLeft(),
   },
   {
     id: 'toggle-bottom',
     label: 'Toggle bottom panel',
-    run: toggleBottom,
+    run: () => appStore.toggleBottom(),
   },
   {
     id: 'close-palette',
     label: 'Close command palette',
-    run: hidePalette,
+    run: () => appStore.hidePalette(),
   },
   {
     id: 'toggle-theme',
     label: 'Toggle theme',
-    run: () => {
-      const nextTheme =
-        state.theme === 'light' ? 'dark' : state.theme === 'dark' ? 'system' : 'light';
-      setState({ theme: nextTheme });
-      persistState();
-    },
+    run: () => appStore.toggleTheme(),
   },
 ];
 
-const buildPaletteItems = (query) => {
-  const normalized = query.trim().toLowerCase();
+const buildPaletteItems = (state) => {
+  const normalized = state.paletteQuery.trim().toLowerCase();
   const items = [];
 
   commands.forEach((command) => {
@@ -369,238 +225,325 @@ const buildPaletteItems = (query) => {
   return items;
 };
 
-const renderPalette = (query) => {
-  if (!paletteResults) return;
-  paletteState.items = buildPaletteItems(query);
-  if (paletteState.selectedIndex >= paletteState.items.length) {
-    paletteState.selectedIndex = 0;
+const editorTemplate = (state) => {
+  if (state.error) {
+    return `<p>${escapeHtml(state.error)}</p>`;
   }
-  paletteResults.innerHTML = '';
-
-  if (paletteState.items.length === 0) {
-    const empty = document.createElement('div');
-    empty.className = 'palette-item';
-    empty.textContent = 'No results.';
-    paletteResults.appendChild(empty);
-    return;
+  if (!state.activeId) {
+    return '<p>No document selected.</p>';
   }
-
-  paletteState.items.forEach((item, index) => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'palette-item';
-    button.dataset.index = String(index);
-    const titleHtml = highlightMatch(item.title, query);
-    const snippetHtml = highlightMatch(item.snippet || '', query);
-    button.innerHTML = `<span class="palette-title">${titleHtml}</span>`;
-    if (item.snippet) {
-      button.innerHTML += `<span class="palette-snippet">${snippetHtml}</span>`;
-    }
-    if (index === paletteState.selectedIndex) {
-      button.classList.add('is-active');
-    }
-    paletteResults.appendChild(button);
-  });
-
-  if (paletteInput) {
-    paletteInput.value = query;
-  }
+  const docId = escapeHtml(state.activeId);
+  const body = escapeHtml(state.docs[state.activeId] || '');
+  return `<h3>${docId}</h3><pre style="white-space: pre-wrap; margin: 12px 0 0;">${body}</pre>`;
 };
 
-const movePaletteSelection = (direction) => {
-  if (!paletteState.items.length) return;
-  const lastIndex = paletteState.items.length - 1;
-  const nextIndex = paletteState.selectedIndex + direction;
-  paletteState.selectedIndex =
-    nextIndex < 0 ? lastIndex : nextIndex > lastIndex ? 0 : nextIndex;
-  renderPalette(paletteState.query);
+const searchResultsTemplate = (state) => {
+  const query = state.searchQuery.trim();
+  if (!query) {
+    return '<div class="search-item">Type to search documents.</div>';
+  }
+  const items = buildSearchItems(state, query);
+  if (!items.length) {
+    return '<div class="search-item">No results.</div>';
+  }
+  return items
+    .map((item) => {
+      const titleHtml = highlightMatch(item.title, query);
+      const snippetHtml = highlightMatch(item.snippet, query);
+      return `
+        <button class="search-item" data-doc-id="${escapeAttr(item.docId)}" @onclick="onSearchClick">
+          <span class="palette-title">${titleHtml}</span>
+          <span class="palette-snippet">${snippetHtml}</span>
+        </button>
+      `;
+    })
+    .join('');
 };
 
-const executePaletteSelection = () => {
-  const item = paletteState.items[paletteState.selectedIndex];
-  if (!item) return;
-  if (item.type === 'command') {
-    item.run();
-    return;
+const paletteResultsTemplate = (state) => {
+  const items = buildPaletteItems(state);
+  if (!items.length) {
+    return '<div class="palette-item">No results.</div>';
   }
-  if (item.type === 'doc') {
-    setActiveDoc(item.docId);
-    hidePalette();
-  }
+  const selectedIndex = getPaletteSelectedIndex(state, items);
+  return items
+    .map((item, index) => {
+      const titleHtml = highlightMatch(item.title, state.paletteQuery);
+      const snippetHtml = highlightMatch(item.snippet || '', state.paletteQuery);
+      const isActive = index === selectedIndex ? 'is-active' : '';
+      const snippet = item.snippet
+        ? `<span class="palette-snippet">${snippetHtml}</span>`
+        : '';
+      return `
+        <button class="palette-item ${isActive}" data-index="${index}" @onclick="onPaletteClick">
+          <span class="palette-title">${titleHtml}</span>
+          ${snippet}
+        </button>
+      `;
+    })
+    .join('');
 };
 
-const loadDocs = async () => {
-  try {
-    const response = await fetch('data/text-docs.json', { cache: 'no-store' });
-    if (!response.ok) {
-      throw new Error(`Failed to load docs (${response.status})`);
-    }
-    const docs = await response.json();
-    setState({
-      docs,
-      activeId: Object.keys(docs)[0] || null,
-      error: null,
-    });
-  } catch (error) {
-    setState({ error: 'Unable to load documents. Check the data file.' });
-  }
+const appTemplate = () => {
+  const state = appStore.value;
+  const sidebarTitle = state.activeActivity === 'search' ? 'Search' : 'Explorer';
+  const tabItems = Object.keys(state.docs)
+    .map((docId) => {
+      const badge = getDocBadge(docId);
+      const isActive = docId === state.activeId ? 'is-active' : '';
+      return `
+        <button class="tab ${isActive}" type="button" role="tab" data-doc-id="${escapeAttr(
+          docId
+        )}" @onclick="onTabClick">
+          <span class="tab-badge">${escapeHtml(badge)}</span>
+          <span>${escapeHtml(docId)}</span>
+        </button>
+      `;
+    })
+    .join('');
+  const fileItems = Object.keys(state.docs)
+    .map((docId) => {
+      const badge = getDocBadge(docId);
+      const isActive = docId === state.activeId ? 'is-active' : '';
+      return `
+        <li>
+          <button class="file-button ${isActive}" type="button" data-doc-id="${escapeAttr(
+            docId
+          )}" @onclick="onFileClick">
+            <span class="file-badge">${escapeHtml(badge)}</span>
+            <span>${escapeHtml(docId)}</span>
+          </button>
+        </li>
+      `;
+    })
+    .join('');
+
+  return `
+    <aside class="activity-bar" aria-label="Activity Bar">
+      <button class="activity-button ${
+        state.activeActivity === 'explorer' ? 'is-active' : ''
+      }" data-activity="explorer" title="Explorer (Ctrl+1)" @onclick="onActivityClick">
+        E
+      </button>
+      <button class="activity-button ${
+        state.activeActivity === 'search' ? 'is-active' : ''
+      }" data-activity="search" title="Search (Ctrl+2)" @onclick="onActivityClick">
+        S
+      </button>
+    </aside>
+
+    <aside class="sidebar ${state.leftOpen ? 'is-open' : 'is-collapsed'}" data-panel="left" aria-label="Sidebar">
+      <header class="sidebar-header">
+        <h2 data-role="sidebar-title">${sidebarTitle}</h2>
+        <div class="sidebar-actions">
+          <button class="text-button" data-action="toggle-theme" title="Toggle theme" @onclick="onToggleTheme">
+            Theme
+          </button>
+          <button class="text-button" data-action="toggle-left" title="Toggle sidebar (Ctrl+B)" @onclick="onToggleLeft">
+            Hide
+          </button>
+        </div>
+      </header>
+
+      <section class="accordion">
+        <div class="sidebar-view ${state.activeActivity === 'explorer' ? '' : 'is-hidden'}" data-view="explorer">
+          <div class="accordion-item">
+            <button class="accordion-trigger" aria-expanded="true" @onclick="onAccordionToggle">Files</button>
+            <div class="accordion-panel">
+              <ul class="file-list" data-role="file-list">
+                ${fileItems}
+              </ul>
+            </div>
+          </div>
+          <div class="accordion-item">
+            <button class="accordion-trigger" aria-expanded="true" @onclick="onAccordionToggle">Metadata</button>
+            <div class="accordion-panel">
+              <p>Author, tags, modified dates</p>
+            </div>
+          </div>
+        </div>
+        <div class="sidebar-view ${state.activeActivity === 'search' ? '' : 'is-hidden'}" data-view="search">
+          <div class="search-panel">
+            <label class="search-label" for="sidebar-search">Search</label>
+            <input id="sidebar-search" type="text" placeholder="Search docs..." data-role="search-input" value="${escapeAttr(
+              state.searchQuery
+            )}" @oninput="onSearchInput" />
+            <div class="search-results" data-role="search-results">
+              ${searchResultsTemplate(state)}
+            </div>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <main class="workbench" aria-label="Workbench">
+      <div class="tabs">
+        <div class="tab-list" role="tablist" data-role="tab-list">
+          ${tabItems}
+        </div>
+        <button class="text-button" data-action="toggle-palette" title="Command palette (Ctrl+P)" @onclick="onTogglePalette">
+          Cmd
+        </button>
+      </div>
+      <section class="editor-area" aria-label="Editor">
+        <div class="editor-placeholder" data-role="editor-content">
+          ${editorTemplate(state)}
+        </div>
+      </section>
+    </main>
+  `;
 };
 
-document.addEventListener('click', (event) => {
-  const target = event.target;
-  if (!(target instanceof Element)) return;
+const bottomTemplate = () => `
+  <header class="bottom-header">
+    <h2>Console</h2>
+    <button class="text-button" data-action="toggle-bottom" title="Toggle bottom panel (Ctrl+J)" @onclick="onToggleBottom">
+      Hide
+    </button>
+  </header>
+  <div class="bottom-content">
+    <p>Debug output and command entry will appear here.</p>
+  </div>
+`;
 
-  const activityButton = target.closest('[data-activity]');
-  if (activityButton) {
-    const activity = activityButton.getAttribute('data-activity');
+const paletteTemplate = () => {
+  const state = appStore.value;
+  return `
+    <div class="palette-dialog" role="dialog" aria-modal="true" aria-label="Command Palette">
+      <input type="text" placeholder="Type a command..." data-role="palette-input" value="${escapeAttr(
+        state.paletteQuery
+      )}" @oninput="onPaletteInput" />
+      <div class="palette-results" data-role="palette-results">
+        ${paletteResultsTemplate(state)}
+      </div>
+    </div>
+  `;
+};
+
+const appEvents = {
+  onActivityClick(event) {
+    const button = event.target.closest('[data-activity]');
+    if (!button) return;
+    const activity = button.getAttribute('data-activity');
     if (activity) {
-      setActiveActivity(activity);
+      appStore.setActiveActivity(activity);
     }
-  }
-
-  const accordionTrigger = target.closest('.accordion-trigger');
-  if (accordionTrigger) {
-    const item = accordionTrigger.closest('.accordion-item');
-    if (item) {
-      item.classList.toggle('is-collapsed');
-      const expanded = !item.classList.contains('is-collapsed');
-      accordionTrigger.setAttribute('aria-expanded', String(expanded));
-    }
-  }
-
-  if (target.matches('[data-action="toggle-left"]')) {
-    toggleLeft();
-  }
-
-  if (target.matches('[data-action="toggle-bottom"]')) {
-    toggleBottom();
-  }
-
-  if (target.matches('[data-action="toggle-palette"]')) {
-    showPalette();
-  }
-
-  if (target.matches('[data-action="toggle-theme"]')) {
-    const nextTheme =
-      state.theme === 'light' ? 'dark' : state.theme === 'dark' ? 'system' : 'light';
-    setState({ theme: nextTheme });
-    persistState();
-  }
-
-  const tabButton = target.closest('[data-role="tab-list"] .tab');
-  if (tabButton) {
-    const docId = tabButton.getAttribute('data-doc-id');
+  },
+  onAccordionToggle(event) {
+    const trigger = event.target.closest('.accordion-trigger');
+    if (!trigger) return;
+    const item = trigger.closest('.accordion-item');
+    if (!item) return;
+    const collapsed = item.classList.toggle('is-collapsed');
+    trigger.setAttribute('aria-expanded', String(!collapsed));
+  },
+  onToggleLeft() {
+    appStore.toggleLeft();
+  },
+  onToggleBottom() {
+    appStore.toggleBottom();
+  },
+  onTogglePalette() {
+    appStore.showPalette();
+  },
+  onToggleTheme() {
+    appStore.toggleTheme();
+  },
+  onTabClick(event) {
+    const button = event.target.closest('.tab');
+    if (!button) return;
+    const docId = button.getAttribute('data-doc-id');
     if (docId) {
-      setActiveDoc(docId);
+      appStore.setActiveDoc(docId);
     }
-  }
-
-  const fileButton = target.closest('[data-role="file-list"] .file-button');
-  if (fileButton) {
-    const docId = fileButton.getAttribute('data-doc-id');
+  },
+  onFileClick(event) {
+    const button = event.target.closest('.file-button');
+    if (!button) return;
+    const docId = button.getAttribute('data-doc-id');
     if (docId) {
-      setActiveDoc(docId);
+      appStore.setActiveDoc(docId);
     }
-  }
+  },
+  onSearchClick(event) {
+    const button = event.target.closest('.search-item');
+    if (!button) return;
+    const docId = button.getAttribute('data-doc-id');
+    if (docId) {
+      appStore.setActiveDoc(docId);
+    }
+  },
+  onSearchInput(event) {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement)) return;
+    appStore.setSearchQuery(target.value);
+  },
+};
 
-  if (target.classList.contains('command-palette')) {
-    hidePalette();
-  }
-
-  const paletteButton = target.closest('[data-role="palette-results"] .palette-item');
-  if (paletteButton) {
-    const index = Number(paletteButton.getAttribute('data-index'));
+const paletteEvents = {
+  onPaletteInput(event) {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement)) return;
+    appStore.setPaletteQuery(target.value);
+  },
+  onPaletteClick(event) {
+    const button = event.target.closest('.palette-item');
+    if (!button) return;
+    const index = Number(button.getAttribute('data-index'));
     if (!Number.isNaN(index)) {
-      paletteState.selectedIndex = index;
-      executePaletteSelection();
+      appStore.patch({ paletteSelectedIndex: index });
+      appStore.executePaletteSelection();
     }
-  }
-
-  const searchButton = target.closest('[data-role="search-results"] .search-item');
-  if (searchButton) {
-    const docId = searchButton.getAttribute('data-doc-id');
-    if (docId) {
-      setActiveDoc(docId);
+  },
+  onPaletteBackdrop(event) {
+    if (event.target.classList.contains('command-palette')) {
+      appStore.hidePalette();
     }
-  }
-});
+  },
+};
 
-document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape') {
-    hidePalette();
-  }
+if (appShell) {
+  reef.component(appShell, appTemplate, { signals: ['app'], events: appEvents });
+}
 
-  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'p') {
-    event.preventDefault();
-    showPalette();
-  }
-
-  if (isPaletteOpen()) {
-    if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      movePaletteSelection(1);
-    }
-
-    if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      movePaletteSelection(-1);
-    }
-
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      executePaletteSelection();
-    }
-  }
-
-  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'b') {
-    event.preventDefault();
-    toggleLeft();
-  }
-
-  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'j') {
-    event.preventDefault();
-    toggleBottom();
-  }
-
-  if ((event.metaKey || event.ctrlKey) && event.key === '1') {
-    event.preventDefault();
-    setActiveActivity('explorer');
-  }
-
-  if ((event.metaKey || event.ctrlKey) && event.key === '2') {
-    event.preventDefault();
-    setActiveActivity('search');
-  }
-});
-
-document.addEventListener('DOMContentLoaded', () => {
-  restoreState();
-  loadDocs();
-});
-
-if (paletteInput) {
-  paletteInput.addEventListener('input', (event) => {
-    const target = event.target;
-    if (!(target instanceof HTMLInputElement)) return;
-    paletteState.query = target.value;
-    renderPalette(paletteState.query);
+if (bottomPanel) {
+  reef.component(bottomPanel, bottomTemplate, {
+    signals: ['app'],
+    events: { onToggleBottom: appEvents.onToggleBottom },
   });
 }
 
-if (searchInput) {
-  searchInput.addEventListener('input', (event) => {
-    const target = event.target;
-    if (!(target instanceof HTMLInputElement)) return;
-    setState({ searchQuery: target.value });
+if (palettePanel) {
+  reef.component(palettePanel, paletteTemplate, {
+    signals: ['app'],
+    events: paletteEvents,
   });
+  palettePanel.addEventListener('click', paletteEvents.onPaletteBackdrop);
 }
 
-bus.on('state:change', renderApp);
-renderApp();
+const applyShellState = (state) => {
+  if (appShell) {
+    appShell.classList.toggle('is-sidebar-collapsed', !state.leftOpen);
+  }
+  if (bottomPanel) {
+    bottomPanel.classList.toggle('is-collapsed', !state.bottomOpen);
+  }
+  if (palettePanel) {
+    palettePanel.classList.toggle('is-hidden', !state.paletteOpen);
+    palettePanel.setAttribute('aria-hidden', state.paletteOpen ? 'false' : 'true');
+  }
+  if (state.theme === 'light') {
+    document.documentElement.setAttribute('data-theme', 'light');
+  } else if (state.theme === 'dark') {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  } else {
+    document.documentElement.removeAttribute('data-theme');
+  }
+};
 
 const PERSIST_KEY = 'appframe:ui';
 
-const persistState = () => {
+const persistState = (state) => {
   const payload = {
     leftOpen: state.leftOpen,
     bottomOpen: state.bottomOpen,
@@ -616,26 +559,103 @@ const restoreState = () => {
   if (!raw) return;
   try {
     const parsed = JSON.parse(raw);
-    setState({
+    appStore.patch({
       leftOpen:
-        typeof parsed.leftOpen === 'boolean' ? parsed.leftOpen : state.leftOpen,
+        typeof parsed.leftOpen === 'boolean' ? parsed.leftOpen : defaultState.leftOpen,
       bottomOpen:
         typeof parsed.bottomOpen === 'boolean'
           ? parsed.bottomOpen
-          : state.bottomOpen,
-      activeId: typeof parsed.activeId === 'string' ? parsed.activeId : state.activeId,
+          : defaultState.bottomOpen,
+      activeId: typeof parsed.activeId === 'string' ? parsed.activeId : defaultState.activeId,
       theme:
         parsed.theme === 'light' || parsed.theme === 'dark' || parsed.theme === 'system'
           ? parsed.theme
-          : state.theme,
+          : defaultState.theme,
       activeActivity:
         parsed.activeActivity === 'search' || parsed.activeActivity === 'explorer'
           ? parsed.activeActivity
-          : state.activeActivity,
+          : defaultState.activeActivity,
     });
   } catch (error) {
     localStorage.removeItem(PERSIST_KEY);
   }
 };
 
-bus.on('state:change', persistState);
+const loadDocs = async () => {
+  try {
+    const response = await fetch('data/text-docs.json', { cache: 'no-store' });
+    if (!response.ok) {
+      throw new Error(`Failed to load docs (${response.status})`);
+    }
+    const docs = await response.json();
+    appStore.setDocs(docs);
+  } catch (error) {
+    appStore.setError('Unable to load documents. Check the data file.');
+  }
+};
+
+document.addEventListener('keydown', (event) => {
+  const state = appStore.value;
+  if (event.key === 'Escape') {
+    appStore.hidePalette();
+  }
+
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'p') {
+    event.preventDefault();
+    appStore.showPalette();
+  }
+
+  if (state.paletteOpen) {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      appStore.movePaletteSelection(1);
+    }
+
+    if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      appStore.movePaletteSelection(-1);
+    }
+
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      appStore.executePaletteSelection();
+    }
+  }
+
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'b') {
+    event.preventDefault();
+    appStore.toggleLeft();
+  }
+
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'j') {
+    event.preventDefault();
+    appStore.toggleBottom();
+  }
+
+  if ((event.metaKey || event.ctrlKey) && event.key === '1') {
+    event.preventDefault();
+    appStore.setActiveActivity('explorer');
+  }
+
+  if ((event.metaKey || event.ctrlKey) && event.key === '2') {
+    event.preventDefault();
+    appStore.setActiveActivity('search');
+  }
+});
+
+let lastPaletteOpen = appStore.value.paletteOpen;
+document.addEventListener('reef:signal-app', () => {
+  const state = appStore.value;
+  applyShellState(state);
+  persistState(state);
+  if (state.paletteOpen && !lastPaletteOpen) {
+    reef.focus('[data-role="palette-input"]');
+  }
+  lastPaletteOpen = state.paletteOpen;
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+  restoreState();
+  loadDocs();
+  applyShellState(appStore.value);
+});
