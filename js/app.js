@@ -403,6 +403,14 @@ const bottomTemplate = () => `
   </header>
   <div class="bottom-content">
     <p>Debug output and command entry will appear here.</p>
+    <pre>- Ctrl/Cmd+P: open palette
+- Esc: close palette
+- Up/Down: move selection
+- Enter: execute selection
+- Ctrl/Cmd+B: toggle sidebar
+- Ctrl/Cmd+J: toggle bottom panel
+- Ctrl/Cmd+1: explorer
+- Ctrl/Cmd+2: search</pre>
   </div>
 `;
 
