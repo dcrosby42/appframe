@@ -278,6 +278,13 @@ button {
   padding: 8px;
   border-radius: var(--radius);
   background: var(--panel-2);
+  text-align: left;
+  border: 1px solid transparent;
+  width: 100%;
+}
+
+.palette-item.is-active {
+  border-color: var(--accent);
 }
 
 @media (max-width: 900px) {
