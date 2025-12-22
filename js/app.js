@@ -2,6 +2,7 @@ const appShell = document.querySelector('.app');
 const bottomPanel = document.querySelector('[data-panel="bottom"]');
 const palettePanel = document.querySelector('[data-panel="palette"]');
 
+// Escape user-provided strings for HTML content.
 const escapeHtml = (value) =>
   value.replace(/[&<>"']/g, (char) => {
     const map = {
@@ -14,8 +15,10 @@ const escapeHtml = (value) =>
     return map[char] || char;
   });
 
+// Escape user-provided strings for HTML attributes.
 const escapeAttr = (value) => escapeHtml(value).replace(/"/g, '&quot;');
 
+// Highlight the first match of query inside text.
 const highlightMatch = (text, query) => {
   if (!query) return escapeHtml(text);
   const lower = text.toLowerCase();
@@ -28,6 +31,7 @@ const highlightMatch = (text, query) => {
   return `${before}<mark class="match">${match}</mark>${after}`;
 };
 
+// Build a short snippet around the query to show in lists.
 const buildSnippet = (text, query) => {
   const cleaned = text.replace(/\s+/g, ' ').trim();
   if (!cleaned) return '';
@@ -47,12 +51,14 @@ const buildSnippet = (text, query) => {
   return `${prefix}${cleaned.slice(start, end)}${suffix}`;
 };
 
+// Create a 3-letter badge for a doc ID.
 const getDocBadge = (docId) => {
   const parts = docId.split('.');
   const ext = parts.length > 1 ? parts.pop() : 'file';
   return ext.slice(0, 3).toUpperCase();
 };
 
+// Build search results for the sidebar.
 const buildSearchItems = (state, query) => {
   const normalized = query.trim().toLowerCase();
   if (!normalized) return [];
@@ -68,6 +74,7 @@ const buildSearchItems = (state, query) => {
     }));
 };
 
+// Clamp the palette selection to the available items.
 const getPaletteSelectedIndex = (state, items) => {
   if (!items.length) return 0;
   const max = items.length - 1;
@@ -91,6 +98,7 @@ const defaultState = {
   paletteSelectedIndex: 0,
 };
 
+// Central app state + actions, emitting reef:signal-app on change.
 const appStore = reef.store(
   { ...defaultState },
   {
@@ -168,6 +176,7 @@ const appStore = reef.store(
   'app'
 );
 
+// Command palette actions.
 const commands = [
   {
     id: 'toggle-left',
@@ -191,6 +200,7 @@ const commands = [
   },
 ];
 
+// Build palette items from commands + docs.
 const buildPaletteItems = (state) => {
   const normalized = state.paletteQuery.trim().toLowerCase();
   const items = [];
@@ -225,6 +235,7 @@ const buildPaletteItems = (state) => {
   return items;
 };
 
+// Render the editor pane.
 const editorTemplate = (state) => {
   if (state.error) {
     return `<p>${escapeHtml(state.error)}</p>`;
@@ -237,6 +248,7 @@ const editorTemplate = (state) => {
   return `<h3>${docId}</h3><pre style="white-space: pre-wrap; margin: 12px 0 0;">${body}</pre>`;
 };
 
+// Render search results list.
 const searchResultsTemplate = (state) => {
   const query = state.searchQuery.trim();
   if (!query) {
@@ -260,6 +272,7 @@ const searchResultsTemplate = (state) => {
     .join('');
 };
 
+// Render command palette results list.
 const paletteResultsTemplate = (state) => {
   const items = buildPaletteItems(state);
   if (!items.length) {
@@ -284,6 +297,7 @@ const paletteResultsTemplate = (state) => {
     .join('');
 };
 
+// Main UI template for the app shell.
 const appTemplate = () => {
   const state = appStore.value;
   const sidebarTitle = state.activeActivity === 'search' ? 'Search' : 'Explorer';
@@ -392,6 +406,7 @@ const appTemplate = () => {
   `;
 };
 
+// Bottom panel content.
 const bottomTemplate = () => `
   <header class="bottom-header">
     <h2>Console</h2>
@@ -412,6 +427,7 @@ const bottomTemplate = () => `
   </div>
 `;
 
+// Command palette overlay template.
 const paletteTemplate = () => {
   const state = appStore.value;
   return `
@@ -426,6 +442,7 @@ const paletteTemplate = () => {
   `;
 };
 
+// UI event handlers wired via Reef templates.
 const appEvents = {
   onActivityClick(event) {
     const button = event.target.closest('[data-activity]');
@@ -486,6 +503,7 @@ const appEvents = {
   },
 };
 
+// Palette-specific event handlers.
 const paletteEvents = {
   onPaletteInput(event) {
     const target = event.target;
@@ -557,6 +575,7 @@ if (appShell) {
   });
 }
 
+// Apply non-template state to the shell (classes, theme, visibility).
 const applyShellState = (state) => {
   if (appShell) {
     appShell.classList.toggle('is-sidebar-collapsed', !state.leftOpen);
@@ -579,6 +598,7 @@ const applyShellState = (state) => {
 
 const PERSIST_KEY = 'appframe:ui';
 
+// Persist view state to localStorage.
 const persistState = (state) => {
   const payload = {
     leftOpen: state.leftOpen,
@@ -590,6 +610,7 @@ const persistState = (state) => {
   localStorage.setItem(PERSIST_KEY, JSON.stringify(payload));
 };
 
+// Restore view state from localStorage.
 const restoreState = () => {
   const raw = localStorage.getItem(PERSIST_KEY);
   if (!raw) return;
@@ -617,6 +638,7 @@ const restoreState = () => {
   }
 };
 
+// Load demo docs from local JSON.
 const loadDocs = async () => {
   try {
     const response = await fetch('data/text-docs.json', { cache: 'no-store' });
