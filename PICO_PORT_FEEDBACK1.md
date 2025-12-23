@@ -5,3 +5,4 @@
 4. Command palette: Love it.  Can we make the border highlight color a compatible shade of yellow instead of blue?
 5. Search panel: Can we make this up-/down-arrow keyboard navigable?
 6. Editor panel: Update the template for these to remove the filename from the top
+7. Editor panel: The editor-placeholder article kinda floats, I'd prefer that to be left-justified

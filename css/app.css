@@ -341,7 +341,7 @@ body {
 
 .editor-placeholder {
   max-width: 760px;
-  margin: 0 auto;
+  margin: 0;
 }
 
 .markdown-body pre {

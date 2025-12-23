@@ -297,7 +297,7 @@ const editorTemplate = (state) => {
     : `<pre style="white-space: pre-wrap; margin: 12px 0 0;">${escapeHtml(
       rawBody
     )}</pre>`;
-  return `<h3>${docId}</h3>${body}`;
+  return body;
 };
 
 // Render search results list.
