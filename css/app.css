@@ -11,7 +11,8 @@
   --pico-modal-overlay-backdrop-filter: blur(0.1rem);
 
   /* Density adjustments to keep Pico compact for the editor UI. */
-  --pico-spacing: 0.75rem;
+  --pico-font-size: 100%;
+  --pico-spacing: 0.55rem;
   --pico-typography-spacing-vertical: 0.75rem;
   --pico-form-element-spacing-vertical: 0.6rem;
   --pico-form-element-spacing-horizontal: 0.85rem;
