@@ -1,126 +1,31 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="light dark" />
-    <title>Appframe</title>
-    <link rel="stylesheet" href="css/vendor/pico.min.css" />
-    <link rel="stylesheet" href="css/app.css" />
-  </head>
-  <body>
-    <main class="app">
-      <aside class="activity-bar" aria-label="Activity Bar">
-        <nav aria-label="Activity">
-          <ul>
-            <li>
-              <button class="activity-button" type="button" data-activity="explorer" title="Explorer (Ctrl+1)" aria-label="Explorer">
-                E
-              </button>
-            </li>
-            <li>
-              <button class="activity-button secondary outline" type="button" data-activity="search" title="Search (Ctrl+2)" aria-label="Search">
-                S
-              </button>
-            </li>
-          </ul>
-        </nav>
-      </aside>
 
-      <aside class="sidebar is-open" data-panel="left" aria-label="Sidebar">
-        <header class="sidebar-header">
-          <h2 data-role="sidebar-title">Explorer</h2>
-          <div class="sidebar-actions" role="group">
-            <button class="secondary outline" type="button" data-action="toggle-left" title="Toggle sidebar (Ctrl+B)">
-              Hide
-            </button>
-          </div>
-        </header>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Appframe</title>
+  <link rel="stylesheet" href="css/vendor/pico.min.css" />
+  <link rel="stylesheet" href="css/app.css" />
+</head>
 
-        <div class="sidebar-content">
-          <div class="sidebar-view" data-view="explorer">
-            <details class="sidebar-section" open>
-              <summary>Files</summary>
-              <div>
-                <ul class="file-list" data-role="file-list"></ul>
-              </div>
-            </details>
-            <details class="sidebar-section" open>
-              <summary>Metadata</summary>
-              <div>
-                <p>Author, tags, modified dates</p>
-              </div>
-            </details>
-          </div>
-          <div class="sidebar-view is-hidden" data-view="search">
-            <div class="search-panel">
-              <label for="sidebar-search">Search</label>
-              <input
-                id="sidebar-search"
-                type="search"
-                placeholder="Search docs..."
-                data-role="search-input"
-              />
-              <div class="search-results" data-role="search-results"></div>
-            </div>
-          </div>
-        </div>
-      </aside>
+<body>
+  <!-- handled by our reef.js application -->
+  <main class="app"></main>
 
-      <section class="workbench" aria-label="Workbench">
-        <header class="tabs">
-          <nav aria-label="Open documents">
-            <ul class="tab-list" role="tablist" data-role="tab-list"></ul>
-            <ul>
-              <li>
-                <button
-                  class="hamburger-button secondary outline"
-                  type="button"
-                  data-action="toggle-left"
-                  title="Toggle sidebar (Ctrl+B)"
-                  aria-label="Toggle sidebar"
-                >
-                  Menu
-                </button>
-              </li>
-              <li>
-                <button class="secondary outline" type="button" data-action="toggle-palette" title="Command palette (Ctrl+P)">
-                  Cmd
-                </button>
-              </li>
-            </ul>
-          </nav>
-        </header>
-        <section class="editor-area" aria-label="Editor">
-          <article class="editor-placeholder" data-role="editor-content"></article>
-        </section>
-      </section>
-    </main>
+  <!-- handled by our reef.js application -->
+  <section class="bottom-panel" data-panel="bottom" aria-label="Bottom Panel"></section>
 
-    <section class="bottom-panel is-open" data-panel="bottom" aria-label="Bottom Panel">
-      <header class="bottom-header">
-        <h2>Console</h2>
-        <a class="secondary" href="#" data-action="toggle-bottom" title="Toggle bottom panel (Ctrl+J)">
-          Hide
-        </a>
-      </header>
-      <div class="bottom-content">
-        <p>Debug output and command entry will appear here.</p>
-      </div>
-    </section>
+  <!-- handled by our reef.js application -->
+  <dialog class="command-palette" data-panel="palette" aria-hidden="true"></dialog>
 
-    <dialog class="command-palette" data-panel="palette" aria-hidden="true">
-      <article class="palette-dialog" aria-label="Command Palette">
-        <input type="search" placeholder="Type a command..." data-role="palette-input" />
-        <div class="palette-results" data-role="palette-results"></div>
-      </article>
-    </dialog>
+  <script src="js/vendor/reef.min.js"></script>
+  <script type="module">
+    import { marked } from "./js/vendor/marked.esm.js";
+    window.marked = marked;
+  </script>
+  <script src="js/app.js"></script>
+</body>
 
-    <script src="js/vendor/reef.min.js"></script>
-    <script type="module">
-      import { marked } from "./js/vendor/marked.esm.js";
-      window.marked = marked;
-    </script>
-    <script src="js/app.js"></script>
-  </body>
 </html>
