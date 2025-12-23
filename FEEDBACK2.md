@@ -1,0 +1,4 @@
+1. Reduce the open tabs at app-load-time to simply notes.md
+2. Cmd palette: When doing commands (not opening docs) perform the command then close the palette. Currently the palette stays open after a command has been executed.
+3. Cmd palette: Rename "Toggle Theme" to "Theme: Cycle next".  Then add explicit "Theme: Dark" and "Theme: Light" and "Theme: System" items that don't cycle but rather explicitly set the them to one of the three available. Remove the "Theme" button from the sidebar
+
