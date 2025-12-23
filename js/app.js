@@ -345,7 +345,7 @@ const appTemplate = () => {
     .map((docId) => {
       const badge = getDocBadge(docId);
       const isActive = docId === state.activeId;
-      const buttonClasses = isActive ? 'file-button' : 'file-button secondary outline';
+      const buttonClasses = `file-button${isActive ? ' is-active' : ''}`;
       return `
         <li>
           <button class="${buttonClasses}" type="button" data-doc-id="${escapeAttr(

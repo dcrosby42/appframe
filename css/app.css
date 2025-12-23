@@ -169,6 +169,22 @@ body {
   text-align: left;
   gap: 0.5rem;
   margin-bottom: 0;
+  background: transparent;
+  border: none;
+  padding: 0.25rem 0.35rem;
+  border-radius: 0.4rem;
+  color: var(--pico-color);
+  font-weight: 500;
+}
+
+.file-button:hover,
+.file-button:focus-visible {
+  background: var(--pico-card-sectioning-background-color);
+}
+
+.file-button.is-active {
+  background: var(--pico-card-sectioning-background-color);
+  font-weight: 600;
 }
 
 .file-badge {
