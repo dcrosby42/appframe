@@ -18,6 +18,7 @@ const escapeHtml = (value) =>
 // Escape user-provided strings for HTML attributes.
 const escapeAttr = (value) => escapeHtml(value).replace(/"/g, '&quot;');
 
+// Render markdown to HTML, falling back to escaped preformatted text.
 const renderMarkdown = (value) => {
   if (
     typeof window !== 'undefined' &&
@@ -30,6 +31,7 @@ const renderMarkdown = (value) => {
   return `<pre style="white-space: pre-wrap; margin: 12px 0 0;">${escaped}</pre>`;
 };
 
+// Check if a document ID represents a markdown file.
 const isMarkdownDoc = (docId) =>
   docId.toLowerCase().endsWith('.md') || docId.toLowerCase().endsWith('.markdown');
 
@@ -66,6 +68,7 @@ const buildSnippet = (text, query) => {
   return `${prefix}${cleaned.slice(start, end)}${suffix}`;
 };
 
+// Add a document to the open tabs list if missing.
 const addOpenTab = (state, docId) => {
   if (!state.docs[docId]) return;
   if (!state.openTabs.includes(docId)) {
@@ -73,6 +76,7 @@ const addOpenTab = (state, docId) => {
   }
 };
 
+// Remove a document from open tabs and update active selection.
 const removeOpenTab = (state, docId) => {
   const index = state.openTabs.indexOf(docId);
   if (index === -1) return;
@@ -552,7 +556,7 @@ const appTemplate = () => {
   `;
 };
 
-// Bottom panel content.
+// Render bottom panel content.
 const bottomTemplate = () => {
   const consoleMarkdown = `Debug output and command entry will appear here.
 
@@ -577,7 +581,7 @@ const bottomTemplate = () => {
   `;
 };
 
-// Command palette overlay template.
+// Render command palette overlay template.
 const paletteTemplate = () => {
   const state = appStore.value;
   return `
@@ -594,6 +598,7 @@ const paletteTemplate = () => {
 
 // UI event handlers wired via Reef templates.
 const appEvents = {
+  // Handle activity bar clicks.
   onActivityClick(event) {
     const button = event.target.closest('[data-activity]');
     if (!button) return;
@@ -602,18 +607,22 @@ const appEvents = {
       appStore.setActiveActivity(activity);
     }
   },
+  // Toggle the left sidebar.
   onToggleLeft() {
     appStore.toggleLeft();
   },
+  // Toggle the bottom panel via click or keyboard.
   onToggleBottom(event) {
     if (event && typeof event.preventDefault === 'function') {
       event.preventDefault();
     }
     appStore.toggleBottom();
   },
+  // Open the command palette.
   onTogglePalette() {
     appStore.showPalette();
   },
+  // Activate a tab selection.
   onTabClick(event) {
     const button = event.target.closest('.tab-button');
     if (!button) return;
@@ -622,6 +631,7 @@ const appEvents = {
       appStore.setActiveDoc(docId);
     }
   },
+  // Close an open tab.
   onTabClose(event) {
     event.preventDefault();
     event.stopPropagation();
@@ -632,6 +642,7 @@ const appEvents = {
       appStore.closeTab(docId);
     }
   },
+  // Activate a file from the list.
   onFileClick(event) {
     const button = event.target.closest('.file-button');
     if (!button) return;
@@ -640,6 +651,7 @@ const appEvents = {
       appStore.setActiveDoc(docId);
     }
   },
+  // Focus the active file when the list receives focus.
   onFileListFocus(event) {
     const list = event.currentTarget;
     if (!(list instanceof HTMLElement)) return;
@@ -658,6 +670,7 @@ const appEvents = {
       targetButton.focus();
     }
   },
+  // Handle keyboard navigation for the file list.
   onFileKeyDown(event) {
     const list = event.currentTarget;
     if (!(list instanceof HTMLElement)) return;
@@ -695,6 +708,7 @@ const appEvents = {
       }
     }
   },
+  // Handle selection in search results.
   onSearchClick(event) {
     const button = event.target.closest('.search-item');
     if (!button) return;
@@ -707,11 +721,13 @@ const appEvents = {
       appStore.setActiveDoc(docId);
     }
   },
+  // Update the search query as the user types.
   onSearchInput(event) {
     const target = event.target;
     if (!(target instanceof HTMLInputElement)) return;
     appStore.setSearchQuery(target.value);
   },
+  // Handle keyboard navigation in the search input.
   onSearchKeyDown(event) {
     if (!(event.target instanceof HTMLInputElement)) return;
     if (event.key === 'ArrowDown') {
@@ -731,11 +747,13 @@ const appEvents = {
 
 // Palette-specific event handlers.
 const paletteEvents = {
+  // Update the palette query as the user types.
   onPaletteInput(event) {
     const target = event.target;
     if (!(target instanceof HTMLInputElement)) return;
     appStore.setPaletteQuery(target.value);
   },
+  // Execute a palette selection click.
   onPaletteClick(event) {
     const button = event.target.closest('.palette-item');
     if (!button) return;
@@ -745,6 +763,7 @@ const paletteEvents = {
       appStore.executePaletteSelection();
     }
   },
+  // Close the palette when clicking outside the dialog.
   onPaletteBackdrop(event) {
     if (palettePanel && event.target === palettePanel) {
       appStore.hidePalette();
@@ -897,6 +916,7 @@ const loadDocs = async () => {
   }
 };
 
+// Global keyboard shortcuts for palette, sidebar, and panels.
 document.addEventListener('keydown', (event) => {
   const state = appStore.value;
   if (event.key === 'Escape') {
@@ -948,6 +968,7 @@ document.addEventListener('keydown', (event) => {
 
 let lastPaletteOpen = appStore.value.paletteOpen;
 let lastActivity = appStore.value.activeActivity;
+// React to state changes for focus, persistence, and shell classes.
 document.addEventListener('reef:signal-app', () => {
   const state = appStore.value;
   applyShellState(state);
@@ -964,6 +985,7 @@ document.addEventListener('reef:signal-app', () => {
 
 const RESPONSIVE_SIDEBAR_BREAKPOINT = 1024;
 
+// Collapse the sidebar automatically on narrower viewports.
 const handleResponsiveSidebar = () => {
   const state = appStore.value;
   if (window.innerWidth <= RESPONSIVE_SIDEBAR_BREAKPOINT) {
@@ -977,6 +999,7 @@ const handleResponsiveSidebar = () => {
   }
 };
 
+// Initial app bootstrap and responsive sidebar sync.
 document.addEventListener('DOMContentLoaded', () => {
   restoreState();
   loadDocs();
@@ -984,6 +1007,7 @@ document.addEventListener('DOMContentLoaded', () => {
   handleResponsiveSidebar();
 });
 
+// Re-evaluate sidebar layout on resize.
 window.addEventListener('resize', () => {
   handleResponsiveSidebar();
 });
