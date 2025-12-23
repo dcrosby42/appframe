@@ -467,6 +467,18 @@ const appTemplate = () => {
           </ul>
           <ul>
             <li>
+              <button
+                class="hamburger-button secondary outline"
+                type="button"
+                data-action="toggle-left"
+                title="Toggle sidebar (Ctrl+B)"
+                aria-label="Toggle sidebar"
+                @onclick="onToggleLeft"
+              >
+                Menu
+              </button>
+            </li>
+            <li>
               <button class="secondary outline" type="button" data-action="toggle-palette" title="Command palette (Ctrl+P)" @onclick="onTogglePalette">
                 Cmd
               </button>
