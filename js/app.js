@@ -99,6 +99,16 @@ const getPaletteSelectedIndex = (state, items) => {
   return state.paletteSelectedIndex;
 };
 
+// Clamp the search selection to the available items.
+const getSearchSelectedIndex = (state, items) => {
+  if (!items.length) return 0;
+  const max = items.length - 1;
+  if (state.searchSelectedIndex < 0 || state.searchSelectedIndex > max) {
+    return 0;
+  }
+  return state.searchSelectedIndex;
+};
+
 const defaultState = {
   docs: {},
   activeId: null,
@@ -109,6 +119,7 @@ const defaultState = {
   theme: 'system',
   activeActivity: 'explorer',
   searchQuery: '',
+  searchSelectedIndex: 0,
   paletteQuery: '',
   paletteSelectedIndex: 0,
 };
@@ -141,9 +152,30 @@ const appStore = reef.store(
     setActiveActivity(state, activity) {
       state.activeActivity = activity;
       state.leftOpen = true;
+      if (activity === 'search') {
+        state.searchSelectedIndex = 0;
+      }
     },
     setSearchQuery(state, query) {
       state.searchQuery = query;
+      state.searchSelectedIndex = 0;
+    },
+    moveSearchSelection(state, direction) {
+      const items = buildSearchItems(state, state.searchQuery);
+      if (!items.length) return;
+      const lastIndex = items.length - 1;
+      const currentIndex = getSearchSelectedIndex(state, items);
+      const nextIndex = currentIndex + direction;
+      state.searchSelectedIndex =
+        nextIndex < 0 ? lastIndex : nextIndex > lastIndex ? 0 : nextIndex;
+    },
+    executeSearchSelection(state) {
+      const items = buildSearchItems(state, state.searchQuery);
+      const selectedIndex = getSearchSelectedIndex(state, items);
+      const item = items[selectedIndex];
+      if (item) {
+        state.activeId = item.docId;
+      }
     },
     toggleTheme(state) {
       state.theme =
@@ -278,14 +310,16 @@ const searchResultsTemplate = (state) => {
   if (!items.length) {
     return '<div class="search-item">No results.</div>';
   }
+  const selectedIndex = getSearchSelectedIndex(state, items);
   return items
-    .map((item) => {
+    .map((item, index) => {
       const titleHtml = highlightMatch(item.title, query);
       const snippetHtml = highlightMatch(item.snippet, query);
+      const isActive = index === selectedIndex ? ' is-active' : '';
       return `
-        <button class="search-item secondary outline" type="button" data-doc-id="${escapeAttr(
+        <button class="search-item secondary outline${isActive}" type="button" data-doc-id="${escapeAttr(
     item.docId
-  )}" @onclick="onSearchClick">
+  )}" data-index="${index}" @onclick="onSearchClick">
           <span class="palette-title">${titleHtml}</span>
           <span class="palette-snippet">${snippetHtml}</span>
         </button>
@@ -397,7 +431,7 @@ const appTemplate = () => {
           <details class="sidebar-section" open>
             <summary>Files</summary>
             <div>
-              <ul class="file-list" data-role="file-list">
+              <ul class="file-list" data-role="file-list" tabindex="0" @onfocus="onFileListFocus" @onkeydown="onFileKeyDown">
                 ${fileItems}
               </ul>
             </div>
@@ -414,7 +448,7 @@ const appTemplate = () => {
             <label for="sidebar-search">Search</label>
             <input id="sidebar-search" type="search" placeholder="Search docs..." data-role="search-input" value="${escapeAttr(
       state.searchQuery
-    )}" @oninput="onSearchInput" />
+    )}" @oninput="onSearchInput" @onkeydown="onSearchKeyDown" />
             <div class="search-results" data-role="search-results">
               ${searchResultsTemplate(state)}
             </div>
@@ -528,10 +562,69 @@ const appEvents = {
       appStore.setActiveDoc(docId);
     }
   },
+  onFileListFocus(event) {
+    const list = event.currentTarget;
+    if (!(list instanceof HTMLElement)) return;
+    if (document.activeElement !== list) return;
+    const activeId = appStore.value.activeId;
+    let targetButton = null;
+    if (activeId && typeof CSS !== 'undefined' && typeof CSS.escape === 'function') {
+      targetButton = list.querySelector(
+        `.file-button[data-doc-id="${CSS.escape(activeId)}"]`
+      );
+    }
+    if (!targetButton) {
+      targetButton = list.querySelector('.file-button');
+    }
+    if (targetButton instanceof HTMLElement) {
+      targetButton.focus();
+    }
+  },
+  onFileKeyDown(event) {
+    const list = event.currentTarget;
+    if (!(list instanceof HTMLElement)) return;
+    const buttons = Array.from(list.querySelectorAll('.file-button'));
+    if (!buttons.length) return;
+    const activeEl = document.activeElement;
+    let index = buttons.indexOf(activeEl);
+    if (index === -1) {
+      const activeId = appStore.value.activeId;
+      if (activeId && typeof CSS !== 'undefined' && typeof CSS.escape === 'function') {
+        const activeButton = list.querySelector(
+          `.file-button[data-doc-id="${CSS.escape(activeId)}"]`
+        );
+        index = activeButton ? buttons.indexOf(activeButton) : 0;
+      } else {
+        index = 0;
+      }
+    }
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      const nextIndex = index + 1 >= buttons.length ? 0 : index + 1;
+      buttons[nextIndex].focus();
+    }
+    if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      const nextIndex = index - 1 < 0 ? buttons.length - 1 : index - 1;
+      buttons[nextIndex].focus();
+    }
+    if (event.key === 'Enter' && activeEl instanceof HTMLElement) {
+      const button = activeEl.closest('.file-button');
+      if (!button) return;
+      const docId = button.getAttribute('data-doc-id');
+      if (docId) {
+        appStore.setActiveDoc(docId);
+      }
+    }
+  },
   onSearchClick(event) {
     const button = event.target.closest('.search-item');
     if (!button) return;
     const docId = button.getAttribute('data-doc-id');
+    const index = Number(button.getAttribute('data-index'));
+    if (!Number.isNaN(index)) {
+      appStore.patch({ searchSelectedIndex: index });
+    }
     if (docId) {
       appStore.setActiveDoc(docId);
     }
@@ -540,6 +633,21 @@ const appEvents = {
     const target = event.target;
     if (!(target instanceof HTMLInputElement)) return;
     appStore.setSearchQuery(target.value);
+  },
+  onSearchKeyDown(event) {
+    if (!(event.target instanceof HTMLInputElement)) return;
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      appStore.moveSearchSelection(1);
+    }
+    if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      appStore.moveSearchSelection(-1);
+    }
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      appStore.executeSearchSelection();
+    }
   },
 };
 
