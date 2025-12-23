@@ -190,7 +190,7 @@ body {
   border: none;
   padding: 0.25rem 0.35rem;
   border-radius: 0.4rem;
-  color: var(--pico-color);
+  color: inherit;
   font-weight: 500;
 }
 

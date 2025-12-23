@@ -248,6 +248,11 @@ const appStore = reef.store(
     setError(state, message) {
       state.error = message;
     },
+    setTheme(state, theme) {
+      if (theme === 'light' || theme === 'dark' || theme === 'system') {
+        state.theme = theme;
+      }
+    },
   },
   'app'
 );
@@ -271,8 +276,23 @@ const commands = [
   },
   {
     id: 'toggle-theme',
-    label: 'Toggle theme',
+    label: 'Theme: Cycle next',
     run: () => appStore.toggleTheme(),
+  },
+  {
+    id: 'theme-dark',
+    label: 'Theme: Dark',
+    run: () => appStore.setTheme('dark'),
+  },
+  {
+    id: 'theme-light',
+    label: 'Theme: Light',
+    run: () => appStore.setTheme('light'),
+  },
+  {
+    id: 'theme-system',
+    label: 'Theme: System',
+    run: () => appStore.setTheme('system'),
   },
 ];
 
@@ -459,9 +479,6 @@ const appTemplate = () => {
       <header class="sidebar-header">
         <h2 data-role="sidebar-title">${sidebarTitle}</h2>
         <div class="sidebar-actions" role="group">
-          <button class="secondary outline" type="button" data-action="toggle-theme" title="Toggle theme" @onclick="onToggleTheme">
-            Theme
-          </button>
           <button class="secondary outline" type="button" data-action="toggle-left" title="Toggle sidebar (Ctrl+B)" @onclick="onToggleLeft">
             Hide
           </button>
@@ -596,9 +613,6 @@ const appEvents = {
   },
   onTogglePalette() {
     appStore.showPalette();
-  },
-  onToggleTheme() {
-    appStore.toggleTheme();
   },
   onTabClick(event) {
     const button = event.target.closest('.tab-button');
