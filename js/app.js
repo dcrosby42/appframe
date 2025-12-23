@@ -66,6 +66,23 @@ const buildSnippet = (text, query) => {
   return `${prefix}${cleaned.slice(start, end)}${suffix}`;
 };
 
+const addOpenTab = (state, docId) => {
+  if (!state.docs[docId]) return;
+  if (!state.openTabs.includes(docId)) {
+    state.openTabs.push(docId);
+  }
+};
+
+const removeOpenTab = (state, docId) => {
+  const index = state.openTabs.indexOf(docId);
+  if (index === -1) return;
+  state.openTabs.splice(index, 1);
+  if (state.activeId !== docId) return;
+  const nextId =
+    state.openTabs[index] || state.openTabs[index - 1] || state.openTabs[0] || null;
+  state.activeId = nextId;
+};
+
 // Create a 3-letter badge for a doc ID.
 const getDocBadge = (docId) => {
   const parts = docId.split('.');
@@ -111,6 +128,7 @@ const getSearchSelectedIndex = (state, items) => {
 
 const defaultState = {
   docs: {},
+  openTabs: [],
   activeId: null,
   error: null,
   leftOpen: true,
@@ -150,6 +168,7 @@ const appStore = reef.store(
     setActiveDoc(state, docId) {
       if (!state.docs[docId]) return;
       state.activeId = docId;
+      addOpenTab(state, docId);
     },
     setActiveActivity(state, activity) {
       state.activeActivity = activity;
@@ -177,6 +196,7 @@ const appStore = reef.store(
       const item = items[selectedIndex];
       if (item) {
         state.activeId = item.docId;
+        addOpenTab(state, item.docId);
       }
     },
     toggleTheme(state) {
@@ -208,15 +228,19 @@ const appStore = reef.store(
       if (item.type === 'doc') {
         state.activeId = item.docId;
         state.paletteOpen = false;
+        addOpenTab(state, item.docId);
       }
     },
     setDocs(state, docs) {
       state.docs = docs;
       state.error = null;
       const ids = Object.keys(docs);
-      if (!state.activeId || !docs[state.activeId]) {
-        state.activeId = ids[0] || null;
-      }
+      const preferredId = docs['notes.md'] ? 'notes.md' : ids[0] || null;
+      state.activeId = preferredId;
+      state.openTabs = preferredId ? [preferredId] : [];
+    },
+    closeTab(state, docId) {
+      removeOpenTab(state, docId);
     },
     setError(state, message) {
       state.error = message;
@@ -360,19 +384,32 @@ const paletteResultsTemplate = (state) => {
 const appTemplate = () => {
   const state = appStore.value;
   const sidebarTitle = state.activeActivity === 'search' ? 'Search' : 'Explorer';
-  const tabItems = Object.keys(state.docs)
+  const tabItems = state.openTabs
+    .filter((docId) => Boolean(state.docs[docId]))
     .map((docId) => {
       const badge = getDocBadge(docId);
       const isActive = docId === state.activeId;
       const buttonClasses = isActive ? 'tab-button' : 'tab-button secondary outline';
+      const tabClass = isActive ? 'tab-shell is-active' : 'tab-shell';
       return `
         <li>
-          <button class="${buttonClasses}" type="button" role="tab" data-doc-id="${escapeAttr(
+          <div class="${tabClass}">
+            <button class="${buttonClasses}" type="button" role="tab" data-doc-id="${escapeAttr(
         docId
       )}" @onclick="onTabClick">
             <span class="tab-badge">${escapeHtml(badge)}</span>
             <span>${escapeHtml(docId)}</span>
           </button>
+            <button
+              class="tab-close"
+              type="button"
+              data-doc-id="${escapeAttr(docId)}"
+              aria-label="Close ${escapeAttr(docId)}"
+              @onclick="onTabClose"
+            >
+              x
+            </button>
+          </div>
         </li>
       `;
     })
@@ -568,6 +605,16 @@ const appEvents = {
       appStore.setActiveDoc(docId);
     }
   },
+  onTabClose(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    const button = event.target.closest('.tab-close');
+    if (!button) return;
+    const docId = button.getAttribute('data-doc-id');
+    if (docId) {
+      appStore.closeTab(docId);
+    }
+  },
   onFileClick(event) {
     const button = event.target.closest('.file-button');
     if (!button) return;
@@ -711,6 +758,15 @@ if (appShell) {
   // Codex added this to fix the initial-tab-responsiveness issue
   appShell.addEventListener('click', (event) => {
     if (!(event.target instanceof Element)) return;
+    const closeButton = event.target.closest('.tab-close');
+    if (closeButton) {
+      event.preventDefault();
+      const docId = closeButton.getAttribute('data-doc-id');
+      if (docId) {
+        appStore.closeTab(docId);
+      }
+      return;
+    }
     const tab = event.target.closest('.tab-button');
     if (tab && !tab.onclick) {
       const docId = tab.getAttribute('data-doc-id');
