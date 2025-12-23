@@ -283,7 +283,9 @@ const searchResultsTemplate = (state) => {
       const titleHtml = highlightMatch(item.title, query);
       const snippetHtml = highlightMatch(item.snippet, query);
       return `
-        <button class="search-item" data-doc-id="${escapeAttr(item.docId)}" @onclick="onSearchClick">
+        <button class="search-item secondary outline" type="button" data-doc-id="${escapeAttr(
+    item.docId
+  )}" @onclick="onSearchClick">
           <span class="palette-title">${titleHtml}</span>
           <span class="palette-snippet">${snippetHtml}</span>
         </button>
@@ -303,12 +305,13 @@ const paletteResultsTemplate = (state) => {
     .map((item, index) => {
       const titleHtml = highlightMatch(item.title, state.paletteQuery);
       const snippetHtml = highlightMatch(item.snippet || '', state.paletteQuery);
-      const isActive = index === selectedIndex ? 'is-active' : '';
+      const isActive = index === selectedIndex;
+      const buttonClasses = `palette-item secondary outline${isActive ? ' is-active' : ''}`;
       const snippet = item.snippet
         ? `<span class="palette-snippet">${snippetHtml}</span>`
         : '';
       return `
-        <button class="palette-item ${isActive}" data-index="${index}" @onclick="onPaletteClick">
+        <button class="${buttonClasses}" type="button" data-index="${index}" @onclick="onPaletteClick">
           <span class="palette-title">${titleHtml}</span>
           ${snippet}
         </button>
@@ -324,24 +327,28 @@ const appTemplate = () => {
   const tabItems = Object.keys(state.docs)
     .map((docId) => {
       const badge = getDocBadge(docId);
-      const isActive = docId === state.activeId ? 'is-active' : '';
+      const isActive = docId === state.activeId;
+      const buttonClasses = isActive ? 'tab-button' : 'tab-button secondary outline';
       return `
-        <button class="tab ${isActive}" type="button" role="tab" data-doc-id="${escapeAttr(
+        <li>
+          <button class="${buttonClasses}" type="button" role="tab" data-doc-id="${escapeAttr(
         docId
       )}" @onclick="onTabClick">
-          <span class="tab-badge">${escapeHtml(badge)}</span>
-          <span>${escapeHtml(docId)}</span>
-        </button>
+            <span class="tab-badge">${escapeHtml(badge)}</span>
+            <span>${escapeHtml(docId)}</span>
+          </button>
+        </li>
       `;
     })
     .join('');
   const fileItems = Object.keys(state.docs)
     .map((docId) => {
       const badge = getDocBadge(docId);
-      const isActive = docId === state.activeId ? 'is-active' : '';
+      const isActive = docId === state.activeId;
+      const buttonClasses = isActive ? 'file-button' : 'file-button secondary outline';
       return `
         <li>
-          <button class="file-button ${isActive}" type="button" data-doc-id="${escapeAttr(
+          <button class="${buttonClasses}" type="button" data-doc-id="${escapeAttr(
         docId
       )}" @onclick="onFileClick">
             <span class="file-badge">${escapeHtml(badge)}</span>
@@ -354,50 +361,58 @@ const appTemplate = () => {
 
   return `
     <aside class="activity-bar" aria-label="Activity Bar">
-      <button class="activity-button ${state.activeActivity === 'explorer' ? 'is-active' : ''
-    }" data-activity="explorer" title="Explorer (Ctrl+1)" @onclick="onActivityClick">
-        E
-      </button>
-      <button class="activity-button ${state.activeActivity === 'search' ? 'is-active' : ''
-    }" data-activity="search" title="Search (Ctrl+2)" @onclick="onActivityClick">
-        S
-      </button>
+      <nav aria-label="Activity">
+        <ul>
+          <li>
+            <button class="activity-button ${state.activeActivity === 'explorer' ? '' : 'secondary outline'
+    }" type="button" data-activity="explorer" title="Explorer (Ctrl+1)" @onclick="onActivityClick">
+              Explorer
+            </button>
+          </li>
+          <li>
+            <button class="activity-button ${state.activeActivity === 'search' ? '' : 'secondary outline'
+    }" type="button" data-activity="search" title="Search (Ctrl+2)" @onclick="onActivityClick">
+              Search
+            </button>
+          </li>
+        </ul>
+      </nav>
     </aside>
 
     <aside class="sidebar ${state.leftOpen ? 'is-open' : 'is-collapsed'}" data-panel="left" aria-label="Sidebar">
       <header class="sidebar-header">
         <h2 data-role="sidebar-title">${sidebarTitle}</h2>
-        <div class="sidebar-actions">
-          <button class="text-button" data-action="toggle-theme" title="Toggle theme" @onclick="onToggleTheme">
+        <div class="sidebar-actions" role="group">
+          <button class="secondary outline" type="button" data-action="toggle-theme" title="Toggle theme" @onclick="onToggleTheme">
             Theme
           </button>
-          <button class="text-button" data-action="toggle-left" title="Toggle sidebar (Ctrl+B)" @onclick="onToggleLeft">
+          <button class="secondary outline" type="button" data-action="toggle-left" title="Toggle sidebar (Ctrl+B)" @onclick="onToggleLeft">
             Hide
           </button>
         </div>
       </header>
 
-      <section class="accordion">
+      <div class="sidebar-content">
         <div class="sidebar-view ${state.activeActivity === 'explorer' ? '' : 'is-hidden'}" data-view="explorer">
-          <div class="accordion-item">
-            <button class="accordion-trigger" aria-expanded="true" @onclick="onAccordionToggle">Files</button>
-            <div class="accordion-panel">
+          <details class="sidebar-section" open>
+            <summary>Files</summary>
+            <div>
               <ul class="file-list" data-role="file-list">
                 ${fileItems}
               </ul>
             </div>
-          </div>
-          <div class="accordion-item">
-            <button class="accordion-trigger" aria-expanded="true" @onclick="onAccordionToggle">Metadata</button>
-            <div class="accordion-panel">
+          </details>
+          <details class="sidebar-section" open>
+            <summary>Metadata</summary>
+            <div>
               <p>Author, tags, modified dates</p>
             </div>
-          </div>
+          </details>
         </div>
         <div class="sidebar-view ${state.activeActivity === 'search' ? '' : 'is-hidden'}" data-view="search">
           <div class="search-panel">
-            <label class="search-label" for="sidebar-search">Search</label>
-            <input id="sidebar-search" type="text" placeholder="Search docs..." data-role="search-input" value="${escapeAttr(
+            <label for="sidebar-search">Search</label>
+            <input id="sidebar-search" type="search" placeholder="Search docs..." data-role="search-input" value="${escapeAttr(
       state.searchQuery
     )}" @oninput="onSearchInput" />
             <div class="search-results" data-role="search-results">
@@ -405,24 +420,30 @@ const appTemplate = () => {
             </div>
           </div>
         </div>
-      </section>
+      </div>
     </aside>
 
-    <main class="workbench" aria-label="Workbench">
-      <div class="tabs">
-        <div class="tab-list" role="tablist" data-role="tab-list">
-          ${tabItems}
-        </div>
-        <button class="text-button" data-action="toggle-palette" title="Command palette (Ctrl+P)" @onclick="onTogglePalette">
-          Cmd
-        </button>
-      </div>
+    <section class="workbench" aria-label="Workbench">
+      <header class="tabs">
+        <nav aria-label="Open documents">
+          <ul class="tab-list" role="tablist" data-role="tab-list">
+            ${tabItems}
+          </ul>
+          <ul>
+            <li>
+              <button class="secondary outline" type="button" data-action="toggle-palette" title="Command palette (Ctrl+P)" @onclick="onTogglePalette">
+                Cmd
+              </button>
+            </li>
+          </ul>
+        </nav>
+      </header>
       <section class="editor-area" aria-label="Editor">
-        <div class="editor-placeholder" data-role="editor-content">
+        <article class="editor-placeholder" data-role="editor-content">
           ${editorTemplate(state)}
-        </div>
+        </article>
       </section>
-    </main>
+    </section>
   `;
 };
 
@@ -441,9 +462,9 @@ const bottomTemplate = () => {
   return `
     <header class="bottom-header">
       <h2>Console</h2>
-      <button class="text-button" data-action="toggle-bottom" title="Toggle bottom panel (Ctrl+J)" @onclick="onToggleBottom">
+      <a class="secondary" href="#" data-action="toggle-bottom" title="Toggle bottom panel (Ctrl+J)" @onclick="onToggleBottom">
         Hide
-      </button>
+      </a>
     </header>
     <div class="bottom-content markdown-body">
       ${renderMarkdown(consoleMarkdown)}
@@ -455,14 +476,14 @@ const bottomTemplate = () => {
 const paletteTemplate = () => {
   const state = appStore.value;
   return `
-    <div class="palette-dialog" role="dialog" aria-modal="true" aria-label="Command Palette">
-      <input type="text" placeholder="Type a command..." data-role="palette-input" value="${escapeAttr(
+    <article class="palette-dialog" aria-label="Command Palette">
+      <input type="search" placeholder="Type a command..." data-role="palette-input" value="${escapeAttr(
     state.paletteQuery
   )}" @oninput="onPaletteInput" />
       <div class="palette-results" data-role="palette-results">
         ${paletteResultsTemplate(state)}
       </div>
-    </div>
+    </article>
   `;
 };
 
@@ -476,18 +497,13 @@ const appEvents = {
       appStore.setActiveActivity(activity);
     }
   },
-  onAccordionToggle(event) {
-    const trigger = event.target.closest('.accordion-trigger');
-    if (!trigger) return;
-    const item = trigger.closest('.accordion-item');
-    if (!item) return;
-    const collapsed = item.classList.toggle('is-collapsed');
-    trigger.setAttribute('aria-expanded', String(!collapsed));
-  },
   onToggleLeft() {
     appStore.toggleLeft();
   },
-  onToggleBottom() {
+  onToggleBottom(event) {
+    if (event && typeof event.preventDefault === 'function') {
+      event.preventDefault();
+    }
     appStore.toggleBottom();
   },
   onTogglePalette() {
@@ -497,7 +513,7 @@ const appEvents = {
     appStore.toggleTheme();
   },
   onTabClick(event) {
-    const button = event.target.closest('.tab');
+    const button = event.target.closest('.tab-button');
     if (!button) return;
     const docId = button.getAttribute('data-doc-id');
     if (docId) {
@@ -544,7 +560,7 @@ const paletteEvents = {
     }
   },
   onPaletteBackdrop(event) {
-    if (event.target.classList.contains('command-palette')) {
+    if (palettePanel && event.target === palettePanel) {
       appStore.hidePalette();
     }
   },
@@ -573,7 +589,7 @@ if (appShell) {
   // Codex added this to fix the initial-tab-responsiveness issue
   appShell.addEventListener('click', (event) => {
     if (!(event.target instanceof Element)) return;
-    const tab = event.target.closest('.tab');
+    const tab = event.target.closest('.tab-button');
     if (tab && !tab.onclick) {
       const docId = tab.getAttribute('data-doc-id');
       if (docId) {
@@ -608,8 +624,14 @@ const applyShellState = (state) => {
     bottomPanel.classList.toggle('is-collapsed', !state.bottomOpen);
   }
   if (palettePanel) {
-    palettePanel.classList.toggle('is-hidden', !state.paletteOpen);
     palettePanel.setAttribute('aria-hidden', state.paletteOpen ? 'false' : 'true');
+    if (state.paletteOpen) {
+      palettePanel.setAttribute('open', '');
+      document.documentElement.classList.add('modal-is-open');
+    } else {
+      palettePanel.removeAttribute('open');
+      document.documentElement.classList.remove('modal-is-open');
+    }
   }
   if (state.theme === 'light') {
     document.documentElement.setAttribute('data-theme', 'light');
