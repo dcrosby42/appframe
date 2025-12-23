@@ -365,14 +365,14 @@ const appTemplate = () => {
         <ul>
           <li>
             <button class="activity-button ${state.activeActivity === 'explorer' ? '' : 'secondary outline'
-    }" type="button" data-activity="explorer" title="Explorer (Ctrl+1)" @onclick="onActivityClick">
-              Explorer
+    }" type="button" data-activity="explorer" title="Explorer (Ctrl+1)" aria-label="Explorer" @onclick="onActivityClick">
+              E
             </button>
           </li>
           <li>
             <button class="activity-button ${state.activeActivity === 'search' ? '' : 'secondary outline'
-    }" type="button" data-activity="search" title="Search (Ctrl+2)" @onclick="onActivityClick">
-              Search
+    }" type="button" data-activity="search" title="Search (Ctrl+2)" aria-label="Search" @onclick="onActivityClick">
+              S
             </button>
           </li>
         </ul>
