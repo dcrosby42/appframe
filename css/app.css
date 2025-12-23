@@ -461,6 +461,11 @@ body {
   max-width: 640px;
 }
 
+.command-palette {
+  align-items: flex-start;
+  padding-top: 2.5vh;
+}
+
 .palette-dialog {
   display: flex;
   flex-direction: column;
