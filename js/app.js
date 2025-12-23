@@ -114,6 +114,7 @@ const defaultState = {
   activeId: null,
   error: null,
   leftOpen: true,
+  autoSidebarCollapsed: false,
   bottomOpen: true,
   paletteOpen: false,
   theme: 'system',
@@ -133,6 +134,7 @@ const appStore = reef.store(
     },
     toggleLeft(state) {
       state.leftOpen = !state.leftOpen;
+      state.autoSidebarCollapsed = false;
     },
     toggleBottom(state) {
       state.bottomOpen = !state.bottomOpen;
@@ -866,8 +868,28 @@ document.addEventListener('reef:signal-app', () => {
   lastPaletteOpen = state.paletteOpen;
 });
 
+const RESPONSIVE_SIDEBAR_BREAKPOINT = 1024;
+
+const handleResponsiveSidebar = () => {
+  const state = appStore.value;
+  if (window.innerWidth <= RESPONSIVE_SIDEBAR_BREAKPOINT) {
+    if (state.leftOpen) {
+      appStore.patch({ leftOpen: false, autoSidebarCollapsed: true });
+    }
+    return;
+  }
+  if (state.autoSidebarCollapsed && !state.leftOpen) {
+    appStore.patch({ leftOpen: true, autoSidebarCollapsed: false });
+  }
+};
+
 document.addEventListener('DOMContentLoaded', () => {
   restoreState();
   loadDocs();
   applyShellState(appStore.value);
+  handleResponsiveSidebar();
+});
+
+window.addEventListener('resize', () => {
+  handleResponsiveSidebar();
 });

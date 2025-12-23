@@ -47,6 +47,7 @@ body {
   flex: 1;
   display: grid;
   grid-template-columns: var(--app-activity-width) var(--app-sidebar-width) 1fr;
+  grid-template-rows: 1fr;
   min-height: 0;
 }
 
@@ -55,6 +56,7 @@ body {
 }
 
 .activity-bar {
+  grid-column: 1;
   border-right: var(--pico-border-width) solid var(--app-border);
   background: var(--pico-card-sectioning-background-color);
   padding: var(--app-gap) 0;
@@ -102,6 +104,7 @@ body {
 }
 
 .sidebar {
+  grid-column: 2;
   border-right: var(--pico-border-width) solid var(--app-border);
   background: var(--pico-background-color);
   display: flex;
@@ -264,6 +267,7 @@ body {
 }
 
 .workbench {
+  grid-column: 3;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -416,8 +420,12 @@ body {
   border-radius: 0.2rem;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1024px) {
   .app {
+    grid-template-columns: var(--app-activity-width) 1fr;
+  }
+
+  .app.is-sidebar-collapsed {
     grid-template-columns: var(--app-activity-width) 1fr;
   }
 
@@ -433,5 +441,9 @@ body {
 
   .sidebar.is-collapsed {
     transform: translateX(-100%);
+  }
+
+  .workbench {
+    grid-column: 2;
   }
 }
