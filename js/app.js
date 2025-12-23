@@ -947,6 +947,7 @@ document.addEventListener('keydown', (event) => {
 });
 
 let lastPaletteOpen = appStore.value.paletteOpen;
+let lastActivity = appStore.value.activeActivity;
 document.addEventListener('reef:signal-app', () => {
   const state = appStore.value;
   applyShellState(state);
@@ -954,7 +955,11 @@ document.addEventListener('reef:signal-app', () => {
   if (state.paletteOpen && !lastPaletteOpen) {
     reef.focus('[data-role="palette-input"]');
   }
+  if (state.activeActivity === 'search' && lastActivity !== 'search') {
+    reef.focus('[data-role="search-input"]');
+  }
   lastPaletteOpen = state.paletteOpen;
+  lastActivity = state.activeActivity;
 });
 
 const RESPONSIVE_SIDEBAR_BREAKPOINT = 1024;

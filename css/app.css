@@ -326,6 +326,7 @@ body {
   position: relative;
   display: inline-flex;
   align-items: center;
+  padding-right: 1.6rem;
 }
 
 .tab-button {
@@ -333,7 +334,6 @@ body {
   align-items: center;
   gap: 0.5rem;
   padding: 0.4rem 0.6rem;
-  padding-right: 1.8rem;
   font-size: 0.8rem;
   margin-bottom: 0;
 }
