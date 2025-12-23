@@ -320,8 +320,8 @@ const searchResultsTemplate = (state) => {
       const isActive = index === selectedIndex ? ' is-active' : '';
       return `
         <button class="search-item secondary outline${isActive}" type="button" data-doc-id="${escapeAttr(
-    item.docId
-  )}" data-index="${index}" @onclick="onSearchClick">
+        item.docId
+      )}" data-index="${index}" @onclick="onSearchClick">
           <span class="palette-title">${titleHtml}</span>
           <span class="palette-snippet">${snippetHtml}</span>
         </button>
@@ -441,7 +441,7 @@ const appTemplate = () => {
           <details class="sidebar-section" open>
             <summary>Metadata</summary>
             <div>
-              <p>Author, tags, modified dates</p>
+              <p>(ok, this is just a placeholder for another segment in the sidebar)</p>
             </div>
           </details>
         </div>
