@@ -223,11 +223,14 @@ const appStore = reef.store(
       if (!item) return;
       if (item.type === 'command') {
         item.run();
+        state.paletteOpen = false;
+        state.paletteQuery = '';
         return;
       }
       if (item.type === 'doc') {
         state.activeId = item.docId;
         state.paletteOpen = false;
+        state.paletteQuery = '';
         addOpenTab(state, item.docId);
       }
     },
@@ -809,6 +812,10 @@ const applyShellState = (state) => {
     } else {
       palettePanel.removeAttribute('open');
       document.documentElement.classList.remove('modal-is-open');
+      const input = palettePanel.querySelector('[data-role="palette-input"]');
+      if (input instanceof HTMLInputElement) {
+        input.value = '';
+      }
     }
   }
   if (state.theme === 'light') {
