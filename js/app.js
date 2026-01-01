@@ -1,6 +1,4 @@
 const appShell = document.querySelector('.app');
-const bottomPanel = document.querySelector('[data-panel="bottom"]');
-const palettePanel = document.querySelector('[data-panel="palette"]');
 
 // Escape user-provided strings for HTML content.
 const escapeHtml = (value) =>
@@ -553,6 +551,20 @@ const appTemplate = () => {
         </article>
       </section>
     </section>
+
+    <section class="bottom-panel${state.bottomOpen ? '' : ' is-collapsed'}" data-panel="bottom" aria-label="Bottom Panel">
+      ${bottomTemplate()}
+    </section>
+
+    <dialog
+      class="command-palette"
+      data-panel="palette"
+      aria-hidden="${state.paletteOpen ? 'false' : 'true'}"
+      ${state.paletteOpen ? 'open' : ''}
+      @onclick="onPaletteBackdrop"
+    >
+      ${paletteTemplate()}
+    </dialog>
   `;
 };
 
@@ -571,9 +583,9 @@ const bottomTemplate = () => {
   return `
     <header class="bottom-header">
       <h2>Console</h2>
-      <a class="secondary" href="#" data-action="toggle-bottom" title="Toggle bottom panel (Ctrl+J)" @onclick="onToggleBottom">
+      <button class="secondary outline" type="button" data-action="toggle-bottom" title="Toggle bottom panel (Ctrl+J)" @onclick="onToggleBottom">
         Hide
-      </a>
+      </button>
     </header>
     <div class="bottom-content markdown-body">
       ${renderMarkdown(consoleMarkdown)}
@@ -596,8 +608,35 @@ const paletteTemplate = () => {
   `;
 };
 
+// Palette-specific event handlers.
+const paletteEvents = {
+  // Update the palette query as the user types.
+  onPaletteInput(event) {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement)) return;
+    appStore.setPaletteQuery(target.value);
+  },
+  // Execute a palette selection click.
+  onPaletteClick(event) {
+    const button = event.target.closest('.palette-item');
+    if (!button) return;
+    const index = Number(button.getAttribute('data-index'));
+    if (!Number.isNaN(index)) {
+      appStore.patch({ paletteSelectedIndex: index });
+      appStore.executePaletteSelection();
+    }
+  },
+  // Close the palette when clicking outside the dialog.
+  onPaletteBackdrop(event) {
+    if (event.target === event.currentTarget) {
+      appStore.hidePalette();
+    }
+  },
+};
+
 // UI event handlers wired via Reef templates.
 const appEvents = {
+  ...paletteEvents,
   // Handle activity bar clicks.
   onActivityClick(event) {
     const button = event.target.closest('[data-activity]');
@@ -745,49 +784,8 @@ const appEvents = {
   },
 };
 
-// Palette-specific event handlers.
-const paletteEvents = {
-  // Update the palette query as the user types.
-  onPaletteInput(event) {
-    const target = event.target;
-    if (!(target instanceof HTMLInputElement)) return;
-    appStore.setPaletteQuery(target.value);
-  },
-  // Execute a palette selection click.
-  onPaletteClick(event) {
-    const button = event.target.closest('.palette-item');
-    if (!button) return;
-    const index = Number(button.getAttribute('data-index'));
-    if (!Number.isNaN(index)) {
-      appStore.patch({ paletteSelectedIndex: index });
-      appStore.executePaletteSelection();
-    }
-  },
-  // Close the palette when clicking outside the dialog.
-  onPaletteBackdrop(event) {
-    if (palettePanel && event.target === palettePanel) {
-      appStore.hidePalette();
-    }
-  },
-};
-
 if (appShell) {
   reef.component(appShell, appTemplate, { signals: ['app'], events: appEvents });
-}
-
-if (bottomPanel) {
-  reef.component(bottomPanel, bottomTemplate, {
-    signals: ['app'],
-    events: { onToggleBottom: appEvents.onToggleBottom },
-  });
-}
-
-if (palettePanel) {
-  reef.component(palettePanel, paletteTemplate, {
-    signals: ['app'],
-    events: paletteEvents,
-  });
-  palettePanel.addEventListener('click', paletteEvents.onPaletteBackdrop);
 }
 
 if (appShell) {
@@ -833,22 +831,13 @@ if (appShell) {
 const applyShellState = (state) => {
   if (appShell) {
     appShell.classList.toggle('is-sidebar-collapsed', !state.leftOpen);
+    appShell.classList.toggle('is-bottom-collapsed', !state.bottomOpen);
   }
-  if (bottomPanel) {
-    bottomPanel.classList.toggle('is-collapsed', !state.bottomOpen);
-  }
-  if (palettePanel) {
-    palettePanel.setAttribute('aria-hidden', state.paletteOpen ? 'false' : 'true');
-    if (state.paletteOpen) {
-      palettePanel.setAttribute('open', '');
-      document.documentElement.classList.add('modal-is-open');
-    } else {
-      palettePanel.removeAttribute('open');
-      document.documentElement.classList.remove('modal-is-open');
-      const input = palettePanel.querySelector('[data-role="palette-input"]');
-      if (input instanceof HTMLInputElement) {
-        input.value = '';
-      }
+  document.documentElement.classList.toggle('modal-is-open', state.paletteOpen);
+  if (!state.paletteOpen && appShell) {
+    const input = appShell.querySelector('[data-role="palette-input"]');
+    if (input instanceof HTMLInputElement) {
+      input.value = '';
     }
   }
   if (state.theme === 'light') {

@@ -50,7 +50,10 @@ body {
   flex: 1;
   display: grid;
   grid-template-columns: var(--app-activity-width) var(--app-sidebar-width) 1fr;
-  grid-template-rows: 1fr;
+  grid-template-rows: 1fr auto;
+  grid-template-areas:
+    "activity sidebar workbench"
+    "bottom bottom bottom";
   min-height: 0;
 }
 
@@ -59,7 +62,7 @@ body {
 }
 
 .activity-bar {
-  grid-column: 1;
+  grid-area: activity;
   border-right: var(--pico-border-width) solid var(--app-border);
   background: var(--pico-card-sectioning-background-color);
   padding: var(--app-gap) 0;
@@ -107,7 +110,7 @@ body {
 }
 
 .sidebar {
-  grid-column: 2;
+  grid-area: sidebar;
   border-right: var(--pico-border-width) solid var(--app-border);
   background: var(--pico-background-color);
   display: flex;
@@ -270,7 +273,7 @@ body {
 }
 
 .workbench {
-  grid-column: 3;
+  grid-area: workbench;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -416,6 +419,7 @@ body {
 }
 
 .bottom-panel {
+  grid-area: bottom;
   height: var(--app-bottom-height);
   border-top: var(--pico-border-width) solid var(--app-border);
   background: var(--pico-background-color);
@@ -444,9 +448,9 @@ body {
   font-size: 0.9rem;
 }
 
-.bottom-header a {
-  display: inline-flex;
-  align-items: center;
+.bottom-header button {
+  font-size: 0.75rem;
+  padding: 0.35rem 0.55rem;
   margin-bottom: 0;
 }
 
@@ -462,8 +466,16 @@ body {
 }
 
 .command-palette {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  justify-content: center;
   align-items: flex-start;
   padding-top: 2.5vh;
+}
+
+.command-palette[aria-hidden="true"] {
+  display: none;
 }
 
 .palette-dialog {
@@ -482,6 +494,9 @@ body {
 @media (max-width: 1024px) {
   .app {
     grid-template-columns: var(--app-activity-width) 1fr;
+    grid-template-areas:
+      "activity workbench"
+      "bottom bottom";
   }
 
   .app.is-sidebar-collapsed {
@@ -496,6 +511,10 @@ body {
     width: min(var(--app-sidebar-width), 80vw);
     z-index: 2;
     box-shadow: var(--app-shadow);
+  }
+
+  .app.is-bottom-collapsed .sidebar {
+    bottom: 0;
   }
 
   .sidebar.is-collapsed {
