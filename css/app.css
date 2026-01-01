@@ -54,6 +54,7 @@ body {
   grid-template-areas:
     "activity sidebar workbench"
     "bottom bottom bottom";
+  transition: grid-template-columns 0.2s ease;
   min-height: 0;
 }
 
