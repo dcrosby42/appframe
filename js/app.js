@@ -831,6 +831,22 @@ if (appShell) {
 }
 
 if (appShell) {
+  // Codex added this to fix the search event bug, see S1 in BUGS.md.
+  // Goes straight-to-the-DOM and hotwires search event handlers. But it works. Thanks Codex.
+  document.addEventListener('reef:render', () => {
+    const searchInput = appShell.querySelector('[data-role="search-input"]');
+    if (searchInput instanceof HTMLInputElement) {
+      if (searchInput.oninput !== appEvents.onSearchInput) {
+        // console.log("FIXING onSearchInput");
+        searchInput.oninput = appEvents.onSearchInput;
+      }
+      if (searchInput.onkeydown !== appEvents.onSearchKeyDown) {
+        // console.log("FIXING onSearchKeyDown");
+        searchInput.onkeydown = appEvents.onSearchKeyDown;
+      }
+    }
+  });
+
   // Codex added this to fix the initial-tab-responsiveness issue
   appShell.addEventListener('click', (event) => {
     if (!(event.target instanceof Element)) return;
