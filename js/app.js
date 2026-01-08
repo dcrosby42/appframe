@@ -21,8 +21,6 @@ const activities = [
   },
 ];
 
-const findActivity = (activityId) => activities.find(a => a.id === activityId);
-
 // Escape user-provided strings for HTML content.
 const escapeHtml = (value) =>
   value.replace(/[&<>"']/g, (char) => {
@@ -495,7 +493,7 @@ const appTemplate = () => {
   }).join("") + "</ul>";
 
 
-  const activity = findActivity(state.activeActivity);
+  const activity = activities.find(a => a.id === state.activeActivity);
   let sidebarTitle = "?";
   if (activity) {
     sidebarTitle = activity.label;
@@ -927,7 +925,7 @@ const restoreState = () => {
   if (!raw) return;
   try {
     const parsed = JSON.parse(raw);
-    const activity = findActivity(parsed.activeActivity);
+    const activity = activities.find(a => a.id === parsed.activeActivity);
     appStore.patch({
       leftOpen:
         typeof parsed.leftOpen === 'boolean' ? parsed.leftOpen : defaultState.leftOpen,
