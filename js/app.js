@@ -21,6 +21,8 @@ const activities = [
   },
 ];
 
+const findActivity = (activityId) => activities.find(a => a.id === activityId);
+
 // Escape user-provided strings for HTML content.
 const escapeHtml = (value) =>
   value.replace(/[&<>"']/g, (char) => {
@@ -426,10 +428,11 @@ const paletteResultsTemplate = (state) => {
     .join('');
 };
 
+
+
 // Main UI template for the app shell.
 const appTemplate = () => {
   const state = appStore.value;
-  const sidebarTitle = state.activeActivity === 'search' ? 'Search' : 'Explorer';
   const tabItems = state.openTabs
     .filter((docId) => Boolean(state.docs[docId]))
     .map((docId) => {
@@ -491,6 +494,50 @@ const appTemplate = () => {
     </li>`;
   }).join("") + "</ul>";
 
+
+  const activity = findActivity(state.activeActivity);
+  let sidebarTitle = "?";
+  if (activity) {
+    sidebarTitle = activity.label;
+  }
+
+
+  const sidebarContents = {};
+  sidebarContents.explorer = `
+        <div class="sidebar-view ${state.activeActivity === 'explorer' ? '' : 'is-hidden'}" data-view="explorer">
+          <details class="sidebar-section" open>
+            <summary>Files</summary>
+            <div>
+              <ul class="file-list" data-role="file-list" tabindex="0" @onfocus="onFileListFocus" @onkeydown="onFileKeyDown">
+                ${fileItems}
+              </ul>
+            </div>
+          </details>
+          <details class="sidebar-section" open>
+            <summary>Metadata</summary>
+            <div>
+              <p>(ok, this is just a placeholder for another segment in the sidebar)</p>
+            </div>
+          </details>
+        </div>`;
+
+  sidebarContents.search = `
+        <div class="sidebar-view ${state.activeActivity === 'search' ? '' : 'is-hidden'}" data-view="search">
+          <div class="search-panel">
+            <label for="sidebar-search">Search</label>
+            <input id="sidebar-search" type="search" placeholder="Search docs..." data-role="search-input" value="${escapeAttr(
+    state.searchQuery
+  )}" @oninput="onSearchInput" @onkeydown="onSearchKeyDown" />
+            <div class="search-results" data-role="search-results">
+              ${searchResultsTemplate(state)}
+            </div>
+          </div>
+        </div>`;
+
+  sidebarContents.dude = `<em>Dude!</em>`;
+
+  const sidebarInnards = sidebarContents[state.activeActivity];
+
   return `
     <aside class="activity-bar" aria-label="Activity Bar">
       <nav aria-label="Activity">
@@ -509,33 +556,7 @@ const appTemplate = () => {
       </header>
 
       <div class="sidebar-content">
-        <div class="sidebar-view ${state.activeActivity === 'explorer' ? '' : 'is-hidden'}" data-view="explorer">
-          <details class="sidebar-section" open>
-            <summary>Files</summary>
-            <div>
-              <ul class="file-list" data-role="file-list" tabindex="0" @onfocus="onFileListFocus" @onkeydown="onFileKeyDown">
-                ${fileItems}
-              </ul>
-            </div>
-          </details>
-          <details class="sidebar-section" open>
-            <summary>Metadata</summary>
-            <div>
-              <p>(ok, this is just a placeholder for another segment in the sidebar)</p>
-            </div>
-          </details>
-        </div>
-        <div class="sidebar-view ${state.activeActivity === 'search' ? '' : 'is-hidden'}" data-view="search">
-          <div class="search-panel">
-            <label for="sidebar-search">Search</label>
-            <input id="sidebar-search" type="search" placeholder="Search docs..." data-role="search-input" value="${escapeAttr(
-    state.searchQuery
-  )}" @oninput="onSearchInput" @onkeydown="onSearchKeyDown" />
-            <div class="search-results" data-role="search-results">
-              ${searchResultsTemplate(state)}
-            </div>
-          </div>
-        </div>
+        ${sidebarInnards}
       </div>
     </aside>
 
@@ -890,6 +911,7 @@ const restoreState = () => {
   if (!raw) return;
   try {
     const parsed = JSON.parse(raw);
+    const activity = findActivity(parsed.activeActivity);
     appStore.patch({
       leftOpen:
         typeof parsed.leftOpen === 'boolean' ? parsed.leftOpen : defaultState.leftOpen,
@@ -903,9 +925,7 @@ const restoreState = () => {
           ? parsed.theme
           : defaultState.theme,
       activeActivity:
-        parsed.activeActivity === 'search' || parsed.activeActivity === 'explorer'
-          ? parsed.activeActivity
-          : defaultState.activeActivity,
+        activity ? activity.id : defaultState.activeActivity,
     });
   } catch (error) {
     localStorage.removeItem(PERSIST_KEY);
@@ -965,7 +985,7 @@ document.addEventListener('keydown', (event) => {
     appStore.toggleBottom();
   }
 
-  // Activity quick nav
+  // Activities quick nav
   if ((event.metaKey || event.ctrlKey)) {
     const activity = activities.find(a => a.keyboardMeta === event.key);
     if (activity) {
