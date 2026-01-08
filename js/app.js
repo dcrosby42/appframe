@@ -1,5 +1,26 @@
 const appShell = document.querySelector('.app');
 
+const activities = [
+  {
+    id: "explorer",
+    label: "Explorer",
+    placeholderLetter: "E",
+    keyboardMeta: "1",
+  },
+  {
+    id: "search",
+    label: "Search",
+    placeholderLetter: "S",
+    keyboardMeta: "2",
+  },
+  {
+    id: "dude",
+    label: "Dude",
+    placeholderLetter: "D",
+    keyboardMeta: "3",
+  },
+];
+
 // Escape user-provided strings for HTML content.
 const escapeHtml = (value) =>
   value.replace(/[&<>"']/g, (char) => {
@@ -457,23 +478,23 @@ const appTemplate = () => {
     })
     .join('');
 
+  const activityButtonsUL = "<ul>" + activities.map((activity) => {
+    const isActive = state.activeActivity === activity.id;
+    const title = activity.label;
+    const icon = activity.placeholderLetter;
+    const shortcut = '';
+    return `<li>
+        <button class="activity-button ${isActive ? '' : 'secondary outline'
+      }" type="button" data-activity="${activity.id}" title="${title}${shortcut}" aria-label="${title}" @onclick="onActivityClick">
+          ${icon}
+        </button>
+    </li>`;
+  }).join("") + "</ul>";
+
   return `
     <aside class="activity-bar" aria-label="Activity Bar">
       <nav aria-label="Activity">
-        <ul>
-          <li>
-            <button class="activity-button ${state.activeActivity === 'explorer' ? '' : 'secondary outline'
-    }" type="button" data-activity="explorer" title="Explorer (Ctrl+1)" aria-label="Explorer" @onclick="onActivityClick">
-              E
-            </button>
-          </li>
-          <li>
-            <button class="activity-button ${state.activeActivity === 'search' ? '' : 'secondary outline'
-    }" type="button" data-activity="search" title="Search (Ctrl+2)" aria-label="Search" @onclick="onActivityClick">
-              S
-            </button>
-          </li>
-        </ul>
+        ${activityButtonsUL}
       </nav>
     </aside>
 
@@ -508,8 +529,8 @@ const appTemplate = () => {
           <div class="search-panel">
             <label for="sidebar-search">Search</label>
             <input id="sidebar-search" type="search" placeholder="Search docs..." data-role="search-input" value="${escapeAttr(
-      state.searchQuery
-    )}" @oninput="onSearchInput" @onkeydown="onSearchKeyDown" />
+    state.searchQuery
+  )}" @oninput="onSearchInput" @onkeydown="onSearchKeyDown" />
             <div class="search-results" data-role="search-results">
               ${searchResultsTemplate(state)}
             </div>
@@ -944,14 +965,13 @@ document.addEventListener('keydown', (event) => {
     appStore.toggleBottom();
   }
 
-  if ((event.metaKey || event.ctrlKey) && event.key === '1') {
-    event.preventDefault();
-    appStore.setActiveActivity('explorer');
-  }
-
-  if ((event.metaKey || event.ctrlKey) && event.key === '2') {
-    event.preventDefault();
-    appStore.setActiveActivity('search');
+  // Activity quick nav
+  if ((event.metaKey || event.ctrlKey)) {
+    const activity = activities.find(a => a.keyboardMeta === event.key);
+    if (activity) {
+      event.preventDefault();
+      appStore.setActiveActivity(activity.id);
+    }
   }
 });
 
