@@ -1,26 +1,5 @@
 const appShell = document.querySelector('.app');
 
-const activities = [
-  {
-    id: "explorer",
-    label: "Explorer",
-    placeholderLetter: "E",
-    keyboardMeta: "1",
-  },
-  {
-    id: "search",
-    label: "Search",
-    placeholderLetter: "S",
-    keyboardMeta: "2",
-  },
-  {
-    id: "dude",
-    label: "Dude",
-    placeholderLetter: "D",
-    keyboardMeta: "3",
-  },
-];
-
 // Escape user-provided strings for HTML content.
 const escapeHtml = (value) =>
   value.replace(/[&<>"']/g, (char) => {
@@ -164,6 +143,26 @@ const defaultState = {
   searchSelectedIndex: 0,
   paletteQuery: '',
   paletteSelectedIndex: 0,
+  activities: [
+    {
+      id: "explorer",
+      label: "Explorer",
+      placeholderLetter: "E",
+      keyboardMeta: "1",
+    },
+    {
+      id: "search",
+      label: "Search",
+      placeholderLetter: "S",
+      keyboardMeta: "2",
+    },
+    {
+      id: "dude",
+      label: "Dude",
+      placeholderLetter: "D",
+      keyboardMeta: "3",
+    },
+  ],
 };
 
 // Central app state + actions, emitting reef:signal-app on change.
@@ -479,7 +478,7 @@ const appTemplate = () => {
     })
     .join('');
 
-  const activityButtonsUL = "<ul>" + activities.map((activity) => {
+  const activityButtonsUL = "<ul>" + state.activities.map((activity) => {
     const isActive = state.activeActivity === activity.id;
     const title = activity.label;
     const icon = activity.placeholderLetter;
@@ -493,7 +492,7 @@ const appTemplate = () => {
   }).join("") + "</ul>";
 
 
-  const activity = activities.find(a => a.id === state.activeActivity);
+  const activity = state.activities.find(a => a.id === state.activeActivity);
   let sidebarTitle = "?";
   if (activity) {
     sidebarTitle = activity.label;
@@ -921,11 +920,12 @@ const persistState = (state) => {
 
 // Restore view state from localStorage.
 const restoreState = () => {
+  const state = appStore.value;
   const raw = localStorage.getItem(PERSIST_KEY);
   if (!raw) return;
   try {
     const parsed = JSON.parse(raw);
-    const activity = activities.find(a => a.id === parsed.activeActivity);
+    const activity = state.activities.find(a => a.id === parsed.activeActivity);
     appStore.patch({
       leftOpen:
         typeof parsed.leftOpen === 'boolean' ? parsed.leftOpen : defaultState.leftOpen,
@@ -1001,7 +1001,7 @@ document.addEventListener('keydown', (event) => {
 
   // Activities quick nav
   if ((event.metaKey || event.ctrlKey)) {
-    const activity = activities.find(a => a.keyboardMeta === event.key);
+    const activity = state.activities.find(a => a.keyboardMeta === event.key);
     if (activity) {
       event.preventDefault();
       appStore.setActiveActivity(activity.id);
