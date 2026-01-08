@@ -156,12 +156,6 @@ const defaultState = {
       placeholderLetter: "S",
       keyboardMeta: "2",
     },
-    {
-      id: "dude",
-      label: "Dude",
-      placeholderLetter: "D",
-      keyboardMeta: "3",
-    },
   ],
 };
 
@@ -198,6 +192,12 @@ const appStore = reef.store(
       if (activity === 'search') {
         state.searchSelectedIndex = 0;
       }
+    },
+    addActivity(state, activitySpec) {
+      if (!activitySpec || !activitySpec.id)
+        return;
+      if (!state.activities.find(a => a.id === activitySpec.id))
+        state.activities.push(activitySpec);
     },
     setSearchQuery(state, query) {
       state.searchQuery = query;
@@ -842,6 +842,12 @@ if (appShell) {
         searchInput.onkeydown = appEvents.onSearchKeyDown;
       }
     }
+    // (secondary hack added by croz; dynamic addition of activity buttons jukes the @onclick reef stuff)
+    appShell.querySelectorAll('button.activity-button').forEach(button => {
+      if (button.onclick !== appEvents.onActivityClick) {
+        button.onclick = appEvents.onActivityClick;
+      }
+    });
   });
 
   // Codex added this to fix the initial-tab-responsiveness issue
@@ -997,6 +1003,17 @@ document.addEventListener('keydown', (event) => {
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'j') {
     event.preventDefault();
     appStore.toggleBottom();
+  }
+
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'd') {
+    event.preventDefault();
+    const dude = {
+      id: "dude",
+      label: "Dude",
+      placeholderLetter: "D",
+      keyboardMeta: "3",
+    };
+    appStore.addActivity(dude);
   }
 
   // Activities quick nav
