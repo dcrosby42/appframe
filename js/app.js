@@ -1047,21 +1047,26 @@ document.addEventListener('keydown', (event) => {
   }
 });
 
-let lastPaletteOpen = appStore.value.paletteOpen;
-let lastActivity = appStore.value.activeActivity;
+
+// CHEATING: side state!
+const Previous = {
+  paletteOpen: appStore.value.paletteOpen,
+  activeActivity: appStore.value.activeActivity,
+};
+
 // React to state changes for focus, persistence, and shell classes.
-document.addEventListener('reef:signal-app', () => {
-  const state = appStore.value;
+document.addEventListener('reef:signal-app', (event) => {
+  const state = event.detail;
   applyShellState(state);
   persistState(state);
-  if (state.paletteOpen && !lastPaletteOpen) {
+  if (state.paletteOpen && !Previous.palleteOpen) {
     reef.focus('[data-role="palette-input"]');
   }
-  if (state.activeActivity === 'search' && lastActivity !== 'search') {
+  if (state.activeActivity === 'search' && Previous.activeActivity !== 'search') {
     reef.focus('[data-role="search-input"]');
   }
-  lastPaletteOpen = state.paletteOpen;
-  lastActivity = state.activeActivity;
+  Previous.paletteOpen = state.paletteOpen;
+  Previous.activeActivity = state.activeActivity;
 });
 
 const RESPONSIVE_SIDEBAR_BREAKPOINT = 1024;
