@@ -199,6 +199,22 @@ const appStore = reef.store(
       if (!state.activities.find(a => a.id === activitySpec.id))
         state.activities.push(activitySpec);
     },
+    removeActivity(state, activitySpec) {
+      if (!activitySpec || !activitySpec.id)
+        return;
+      const idx = state.activities.findIndex(a => a.id === activitySpec.id);
+      if (idx >= 0) {
+        if (state.activeActivity === activitySpec.id) {
+          // re-select active activity if the one being removed is currently active
+          let reselect = idx - 1;
+          if (reselect < 0) {
+            reselect = 0;
+          }
+          state.activeActivity = state.activities[reselect].id;
+        }
+        state.activities.splice(idx, 1);
+      }
+    },
     setSearchQuery(state, query) {
       state.searchQuery = query;
       state.searchSelectedIndex = 0;
@@ -1007,13 +1023,18 @@ document.addEventListener('keydown', (event) => {
 
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'd') {
     event.preventDefault();
-    const dude = {
+    appStore.addActivity({
       id: "dude",
       label: "Dude",
       placeholderLetter: "D",
       keyboardMeta: "3",
-    };
-    appStore.addActivity(dude);
+    });
+  }
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'f') {
+    event.preventDefault();
+    appStore.removeActivity({
+      id: "dude",
+    });
   }
 
   // Activities quick nav
