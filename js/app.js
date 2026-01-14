@@ -1,6 +1,14 @@
-import { escapeHtml, escapeAttr } from "./template_utils.js";
+import {
+  escapeHtml,
+  escapeAttr,
+  highlightMatch,
+  buildSnippet,
+} from "./template_utils.js";
 import { markdownToHtml } from "./md_utils.js";
 
+const CheatBag = {
+  commands: [],
+};
 
 // ---------------------------------------------------------------------------------------
 // App State
@@ -37,332 +45,192 @@ const defaultState = {
 };
 
 
-
 // Central app state + actions, emitting reef:signal-app on change.
-const appStore = reef.store(
-  { ...defaultState },
-  {
-    patch(state, partial) {
-      Object.assign(state, partial);
-    },
-    toggleLeft(state) {
-      state.leftOpen = !state.leftOpen;
-      state.autoSidebarCollapsed = false;
-    },
-    toggleBottom(state) {
-      state.bottomOpen = !state.bottomOpen;
-    },
-    showPalette(state) {
-      state.paletteOpen = true;
-      state.paletteQuery = '';
-      state.paletteSelectedIndex = 0;
-    },
-    hidePalette(state) {
-      state.paletteOpen = false;
-    },
-    setActiveDoc(state, docId) {
-      if (!state.docs[docId]) return;
-      state.activeId = docId;
-      addOpenTab(state, docId);
-    },
-    setActiveActivity(state, activity) {
-      state.activeActivity = activity;
-      state.leftOpen = true;
-      if (activity === 'search') {
-        state.searchSelectedIndex = 0;
-      }
-    },
-    addActivity(state, activitySpec) {
-      if (!activitySpec || !activitySpec.id)
-        return;
-      if (!state.activities.find(a => a.id === activitySpec.id))
-        state.activities.push(activitySpec);
-    },
-    removeActivity(state, activitySpec) {
-      if (!activitySpec || !activitySpec.id)
-        return;
-      const idx = state.activities.findIndex(a => a.id === activitySpec.id);
-      if (idx >= 0) {
-        if (state.activeActivity === activitySpec.id) {
-          // re-select active activity if the one being removed is currently active
-          let reselect = idx - 1;
-          if (reselect < 0) {
-            reselect = 0;
-          }
-          state.activeActivity = state.activities[reselect].id;
+const buildAppStore = () => {
+  const appStore = reef.store(
+    { ...defaultState },
+    {
+      patch(state, partial) {
+        Object.assign(state, partial);
+      },
+      toggleLeft(state) {
+        state.leftOpen = !state.leftOpen;
+        state.autoSidebarCollapsed = false;
+      },
+      toggleBottom(state) {
+        state.bottomOpen = !state.bottomOpen;
+      },
+      showPalette(state) {
+        state.paletteOpen = true;
+        state.paletteQuery = '';
+        state.paletteSelectedIndex = 0;
+      },
+      hidePalette(state) {
+        state.paletteOpen = false;
+      },
+      setActiveDoc(state, docId) {
+        if (!state.docs[docId]) return;
+        state.activeId = docId;
+        addOpenTab(state, docId);
+      },
+      setActiveActivity(state, activity) {
+        state.activeActivity = activity;
+        state.leftOpen = true;
+        if (activity === 'search') {
+          state.searchSelectedIndex = 0;
         }
-        state.activities.splice(idx, 1);
-      }
+      },
+      addActivity(state, activitySpec) {
+        if (!activitySpec || !activitySpec.id)
+          return;
+        if (!state.activities.find(a => a.id === activitySpec.id))
+          state.activities.push(activitySpec);
+      },
+      removeActivity(state, activitySpec) {
+        if (!activitySpec || !activitySpec.id)
+          return;
+        const idx = state.activities.findIndex(a => a.id === activitySpec.id);
+        if (idx >= 0) {
+          if (state.activeActivity === activitySpec.id) {
+            // re-select active activity if the one being removed is currently active
+            let reselect = idx - 1;
+            if (reselect < 0) {
+              reselect = 0;
+            }
+            state.activeActivity = state.activities[reselect].id;
+          }
+          state.activities.splice(idx, 1);
+        }
+      },
+      setSearchQuery(state, query) {
+        state.searchQuery = query;
+        state.searchSelectedIndex = 0;
+      },
+      moveSearchSelection(state, direction) {
+        const items = buildSearchItems(state, state.searchQuery);
+        if (!items.length) return;
+        const lastIndex = items.length - 1;
+        const currentIndex = getSearchSelectedIndex(state, items);
+        const nextIndex = currentIndex + direction;
+        state.searchSelectedIndex =
+          nextIndex < 0 ? lastIndex : nextIndex > lastIndex ? 0 : nextIndex;
+      },
+      executeSearchSelection(state) {
+        const items = buildSearchItems(state, state.searchQuery);
+        const selectedIndex = getSearchSelectedIndex(state, items);
+        const item = items[selectedIndex];
+        if (item) {
+          state.activeId = item.docId;
+          addOpenTab(state, item.docId);
+        }
+      },
+      toggleTheme(state) {
+        state.theme =
+          state.theme === 'light' ? 'dark' : state.theme === 'dark' ? 'system' : 'light';
+      },
+      setPaletteQuery(state, query) {
+        state.paletteQuery = query;
+        state.paletteSelectedIndex = 0;
+      },
+      movePaletteSelection(state, direction) {
+        const items = buildPaletteItems(state, CheatBag.commands);
+        if (!items.length) return;
+        const lastIndex = items.length - 1;
+        const currentIndex = getPaletteSelectedIndex(state, items);
+        const nextIndex = currentIndex + direction;
+        state.paletteSelectedIndex =
+          nextIndex < 0 ? lastIndex : nextIndex > lastIndex ? 0 : nextIndex;
+      },
+      executePaletteSelection(state) {
+        const items = buildPaletteItems(state, CheatBag.commands);
+        const selectedIndex = getPaletteSelectedIndex(state, items);
+        const item = items[selectedIndex];
+        if (!item) return;
+        if (item.type === 'command') {
+          item.run();
+          state.paletteOpen = false;
+          state.paletteQuery = '';
+          return;
+        }
+        if (item.type === 'doc') {
+          state.activeId = item.docId;
+          state.paletteOpen = false;
+          state.paletteQuery = '';
+          addOpenTab(state, item.docId);
+        }
+      },
+      setDocs(state, docs) {
+        state.docs = docs;
+        state.error = null;
+        const ids = Object.keys(docs);
+        const preferredId = docs['notes.md'] ? 'notes.md' : ids[0] || null;
+        state.activeId = preferredId;
+        state.openTabs = preferredId ? [preferredId] : [];
+      },
+      closeTab(state, docId) {
+        removeOpenTab(state, docId);
+      },
+      setError(state, message) {
+        state.error = message;
+      },
+      setTheme(state, theme) {
+        if (theme === 'light' || theme === 'dark' || theme === 'system') {
+          state.theme = theme;
+        }
+      },
     },
-    setSearchQuery(state, query) {
-      state.searchQuery = query;
-      state.searchSelectedIndex = 0;
-    },
-    moveSearchSelection(state, direction) {
-      const items = buildSearchItems(state, state.searchQuery);
-      if (!items.length) return;
-      const lastIndex = items.length - 1;
-      const currentIndex = getSearchSelectedIndex(state, items);
-      const nextIndex = currentIndex + direction;
-      state.searchSelectedIndex =
-        nextIndex < 0 ? lastIndex : nextIndex > lastIndex ? 0 : nextIndex;
-    },
-    executeSearchSelection(state) {
-      const items = buildSearchItems(state, state.searchQuery);
-      const selectedIndex = getSearchSelectedIndex(state, items);
-      const item = items[selectedIndex];
-      if (item) {
-        state.activeId = item.docId;
-        addOpenTab(state, item.docId);
-      }
-    },
-    toggleTheme(state) {
-      state.theme =
-        state.theme === 'light' ? 'dark' : state.theme === 'dark' ? 'system' : 'light';
-    },
-    setPaletteQuery(state, query) {
-      state.paletteQuery = query;
-      state.paletteSelectedIndex = 0;
-    },
-    movePaletteSelection(state, direction) {
-      const items = buildPaletteItems(state);
-      if (!items.length) return;
-      const lastIndex = items.length - 1;
-      const currentIndex = getPaletteSelectedIndex(state, items);
-      const nextIndex = currentIndex + direction;
-      state.paletteSelectedIndex =
-        nextIndex < 0 ? lastIndex : nextIndex > lastIndex ? 0 : nextIndex;
-    },
-    executePaletteSelection(state) {
-      const items = buildPaletteItems(state);
-      const selectedIndex = getPaletteSelectedIndex(state, items);
-      const item = items[selectedIndex];
-      if (!item) return;
-      if (item.type === 'command') {
-        item.run();
-        state.paletteOpen = false;
-        state.paletteQuery = '';
-        return;
-      }
-      if (item.type === 'doc') {
-        state.activeId = item.docId;
-        state.paletteOpen = false;
-        state.paletteQuery = '';
-        addOpenTab(state, item.docId);
-      }
-    },
-    setDocs(state, docs) {
-      state.docs = docs;
-      state.error = null;
-      const ids = Object.keys(docs);
-      const preferredId = docs['notes.md'] ? 'notes.md' : ids[0] || null;
-      state.activeId = preferredId;
-      state.openTabs = preferredId ? [preferredId] : [];
-    },
-    closeTab(state, docId) {
-      removeOpenTab(state, docId);
-    },
-    setError(state, message) {
-      state.error = message;
-    },
-    setTheme(state, theme) {
-      if (theme === 'light' || theme === 'dark' || theme === 'system') {
-        state.theme = theme;
-      }
-    },
-  },
-  'app'
-);
-
-const PERSIST_KEY = 'appframe:ui';
-
-// Persist view state to localStorage.
-const persistState = (state) => {
-  const payload = {
-    leftOpen: state.leftOpen,
-    bottomOpen: state.bottomOpen,
-    activeId: state.activeId,
-    theme: state.theme,
-    activeActivity: state.activeActivity,
-  };
-  localStorage.setItem(PERSIST_KEY, JSON.stringify(payload));
+    'app'
+  );
+  return appStore;
 };
-
-// Restore view state from localStorage.
-const restoreState = (appStore) => {
-  const state = appStore.value;
-  const raw = localStorage.getItem(PERSIST_KEY);
-  if (!raw) return;
-  try {
-    const parsed = JSON.parse(raw);
-    const activity = state.activities.find(a => a.id === parsed.activeActivity);
-    appStore.patch({
-      leftOpen:
-        typeof parsed.leftOpen === 'boolean' ? parsed.leftOpen : defaultState.leftOpen,
-      bottomOpen:
-        typeof parsed.bottomOpen === 'boolean'
-          ? parsed.bottomOpen
-          : defaultState.bottomOpen,
-      activeId: typeof parsed.activeId === 'string' ? parsed.activeId : defaultState.activeId,
-      theme:
-        parsed.theme === 'light' || parsed.theme === 'dark' || parsed.theme === 'system'
-          ? parsed.theme
-          : defaultState.theme,
-      activeActivity:
-        activity ? activity.id : defaultState.activeActivity,
-    });
-  } catch (error) {
-    localStorage.removeItem(PERSIST_KEY);
-  }
-};
-
 // ---------------------------------------------------------------------------------------
 // Commands
 
 // Command palette actions.
-const commands = [
-  {
-    id: 'toggle-left',
-    label: 'Toggle sidebar',
-    run: () => appStore.toggleLeft(),
-  },
-  {
-    id: 'toggle-bottom',
-    label: 'Toggle bottom panel',
-    run: () => appStore.toggleBottom(),
-  },
-  {
-    id: 'close-palette',
-    label: 'Close command palette',
-    run: () => appStore.hidePalette(),
-  },
-  {
-    id: 'toggle-theme',
-    label: 'Theme: Cycle next',
-    run: () => appStore.toggleTheme(),
-  },
-  {
-    id: 'theme-dark',
-    label: 'Theme: Dark',
-    run: () => appStore.setTheme('dark'),
-  },
-  {
-    id: 'theme-light',
-    label: 'Theme: Light',
-    run: () => appStore.setTheme('light'),
-  },
-  {
-    id: 'theme-system',
-    label: 'Theme: System',
-    run: () => appStore.setTheme('system'),
-  },
-];
-
-
-// Highlight the first match of query inside text.
-const highlightMatch = (text, query) => {
-  if (!query) return escapeHtml(text);
-  const lower = text.toLowerCase();
-  const needle = query.toLowerCase();
-  const index = lower.indexOf(needle);
-  if (index === -1) return escapeHtml(text);
-  const before = escapeHtml(text.slice(0, index));
-  const match = escapeHtml(text.slice(index, index + needle.length));
-  const after = escapeHtml(text.slice(index + needle.length));
-  return `${before}<mark class="match">${match}</mark>${after}`;
+const buildCommands = (appStore) => {
+  const commands = [
+    {
+      id: 'toggle-left',
+      label: 'Toggle sidebar',
+      run: () => appStore.toggleLeft(),
+    },
+    {
+      id: 'toggle-bottom',
+      label: 'Toggle bottom panel',
+      run: () => appStore.toggleBottom(),
+    },
+    {
+      id: 'close-palette',
+      label: 'Close command palette',
+      run: () => appStore.hidePalette(),
+    },
+    {
+      id: 'toggle-theme',
+      label: 'Theme: Cycle next',
+      run: () => appStore.toggleTheme(),
+    },
+    {
+      id: 'theme-dark',
+      label: 'Theme: Dark',
+      run: () => appStore.setTheme('dark'),
+    },
+    {
+      id: 'theme-light',
+      label: 'Theme: Light',
+      run: () => appStore.setTheme('light'),
+    },
+    {
+      id: 'theme-system',
+      label: 'Theme: System',
+      run: () => appStore.setTheme('system'),
+    },
+  ];
+  return commands;
 };
 
-// Build a short snippet around the query to show in lists.
-const buildSnippet = (text, query) => {
-  const cleaned = text.replace(/\s+/g, ' ').trim();
-  if (!cleaned) return '';
-  const needle = query.trim().toLowerCase();
-  if (!needle) {
-    return cleaned.length > 90 ? `${cleaned.slice(0, 90)}...` : cleaned;
-  }
-  const lower = cleaned.toLowerCase();
-  const index = lower.indexOf(needle);
-  if (index === -1) {
-    return cleaned.length > 90 ? `${cleaned.slice(0, 90)}...` : cleaned;
-  }
-  const start = Math.max(0, index - 30);
-  const end = Math.min(cleaned.length, index + needle.length + 40);
-  const prefix = start > 0 ? '...' : '';
-  const suffix = end < cleaned.length ? '...' : '';
-  return `${prefix}${cleaned.slice(start, end)}${suffix}`;
-};
-
-// Create a 3-letter badge for a doc ID.
-const getDocBadge = (docId) => {
-  const parts = docId.split('.');
-  const ext = parts.length > 1 ? parts.pop() : 'file';
-  return ext.slice(0, 3).toUpperCase();
-};
-
-
-// ---------------------------------------------------------------------------------------
-// UI: Tabs
-
-// Add a document to the open tabs list if missing.
-const addOpenTab = (state, docId) => {
-  if (!state.docs[docId]) return;
-  if (!state.openTabs.includes(docId)) {
-    state.openTabs.push(docId);
-  }
-};
-
-// Remove a document from open tabs and update active selection.
-const removeOpenTab = (state, docId) => {
-  const index = state.openTabs.indexOf(docId);
-  if (index === -1) return;
-  state.openTabs.splice(index, 1);
-  if (state.activeId !== docId) return;
-  const nextId =
-    state.openTabs[index] || state.openTabs[index - 1] || state.openTabs[0] || null;
-  state.activeId = nextId;
-};
-
-// ---------------------------------------------------------------------------------------
-// 
-
-// Build search results for the sidebar.
-const buildSearchItems = (state, query) => {
-  const normalized = query.trim().toLowerCase();
-  if (!normalized) return [];
-  return Object.keys(state.docs)
-    .filter((docId) => {
-      const content = state.docs[docId].toLowerCase();
-      return docId.toLowerCase().includes(normalized) || content.includes(normalized);
-    })
-    .map((docId) => ({
-      docId,
-      title: docId,
-      snippet: buildSnippet(state.docs[docId], normalized),
-    }));
-};
-
-// Clamp the palette selection to the available items.
-const getPaletteSelectedIndex = (state, items) => {
-  if (!items.length) return 0;
-  const max = items.length - 1;
-  if (state.paletteSelectedIndex < 0 || state.paletteSelectedIndex > max) {
-    return 0;
-  }
-  return state.paletteSelectedIndex;
-};
-
-// Clamp the search selection to the available items.
-const getSearchSelectedIndex = (state, items) => {
-  if (!items.length) return 0;
-  const max = items.length - 1;
-  if (state.searchSelectedIndex < 0 || state.searchSelectedIndex > max) {
-    return 0;
-  }
-  return state.searchSelectedIndex;
-};
 
 // Build palette items from commands + docs.
-const buildPaletteItems = (state) => {
+const buildPaletteItems = (state, commands) => {
   const normalized = state.paletteQuery.trim().toLowerCase();
   const items = [];
 
@@ -396,8 +264,109 @@ const buildPaletteItems = (state) => {
   return items;
 };
 
+// Clamp the palette selection to the available items.
+const getPaletteSelectedIndex = (state, items) => {
+  if (!items.length) return 0;
+  const max = items.length - 1;
+  if (state.paletteSelectedIndex < 0 || state.paletteSelectedIndex > max) {
+    return 0;
+  }
+  return state.paletteSelectedIndex;
+};
+
+
+
 // ---------------------------------------------------------------------------------------
-// Demo: Editor
+// Demo: Editor Tabs
+
+// Add a document to the open tabs list if missing.
+const addOpenTab = (state, docId) => {
+  if (!state.docs[docId]) return;
+  if (!state.openTabs.includes(docId)) {
+    state.openTabs.push(docId);
+  }
+};
+
+// Remove a document from open tabs and update active selection.
+const removeOpenTab = (state, docId) => {
+  const index = state.openTabs.indexOf(docId);
+  if (index === -1) return;
+  state.openTabs.splice(index, 1);
+  if (state.activeId !== docId) return;
+  const nextId =
+    state.openTabs[index] || state.openTabs[index - 1] || state.openTabs[0] || null;
+  state.activeId = nextId;
+};
+
+// ---------------------------------------------------------------------------------------
+// Demo: Search
+
+// Build search results for the sidebar.
+const buildSearchItems = (state, query) => {
+  const normalized = query.trim().toLowerCase();
+  if (!normalized) return [];
+  return Object.keys(state.docs)
+    .filter((docId) => {
+      const content = state.docs[docId].toLowerCase();
+      return docId.toLowerCase().includes(normalized) || content.includes(normalized);
+    })
+    .map((docId) => ({
+      docId,
+      title: docId,
+      snippet: buildSnippet(state.docs[docId], normalized),
+    }));
+};
+
+
+// Clamp the search selection to the available items.
+const getSearchSelectedIndex = (state, items) => {
+  if (!items.length) return 0;
+  const max = items.length - 1;
+  if (state.searchSelectedIndex < 0 || state.searchSelectedIndex > max) {
+    return 0;
+  }
+  return state.searchSelectedIndex;
+};
+
+// ---------------------------------------------------------------------------------------
+// UI: App Shell
+
+function startAppShell() {
+  // FIXME bring this back here: const appSelector = ".app";
+  // FIXME bring this back here: const appShell = document.querySelector(appSelector);
+  if (!appShell) {
+    throw new Exception(`Couldn't find selector ${appSelector} to mount appShell on`);
+  }
+
+  // Connect app state-change events to app shell re-rendering
+  reef.component(appShell, appTemplate, { signals: ['app'], events: appEvents });
+}
+
+// Apply app state to non-template area (ie, the app shell) such as theme, visibility etc
+const updateAppShell = (state, appShell) => {
+  if (appShell) {
+    appShell.classList.toggle('is-sidebar-collapsed', !state.leftOpen);
+    appShell.classList.toggle('is-bottom-collapsed', !state.bottomOpen);
+  }
+  document.documentElement.classList.toggle('modal-is-open', state.paletteOpen);
+  if (!state.paletteOpen && appShell) {
+    const input = appShell.querySelector('[data-role="palette-input"]');
+    if (input instanceof HTMLInputElement) {
+      input.value = '';
+    }
+  }
+  if (state.theme === 'light') {
+    document.documentElement.setAttribute('data-theme', 'light');
+  } else if (state.theme === 'dark') {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  } else {
+    document.documentElement.removeAttribute('data-theme');
+  }
+};
+
+// ---------------------------------------------------------------------------------------
+// UI: Templates
+
 
 // Check if a document ID represents a markdown file.
 const isMarkdownDoc = (docId) =>
@@ -451,7 +420,7 @@ const searchResultsTemplate = (state) => {
 
 // Render command palette results list.
 const paletteResultsTemplate = (state) => {
-  const items = buildPaletteItems(state);
+  const items = buildPaletteItems(state, CheatBag.commands);
   if (!items.length) {
     return '<div class="palette-item">No results.</div>';
   }
@@ -475,6 +444,14 @@ const paletteResultsTemplate = (state) => {
     .join('');
 };
 
+
+// Create a 3-letter badge for a doc ID.
+// findme doc
+const getDocBadge = (docId) => {
+  const parts = docId.split('.');
+  const ext = parts.length > 1 ? parts.pop() : 'file';
+  return ext.slice(0, 3).toUpperCase();
+};
 
 
 // Main UI template for the app shell.
@@ -873,89 +850,81 @@ const appEvents = {
   },
 };
 
+
 // ---------------------------------------------------------------------------------------
-// UI: App Shell
+// UI: View State (open/closed stuff)
 
-const appSelector = ".app";
-const appShell = document.querySelector(appSelector);
-if (!appShell) {
-  throw new Exception(`Couldn't find selector ${appSelector} to mount appShell on`);
-}
+const PERSIST_KEY = 'appframe:ui';
 
-// Connect app state-change events to app shell re-rendering
-reef.component(appShell, appTemplate, { signals: ['app'], events: appEvents });
-
-
-// Apply non-template state to the shell (classes, theme, visibility).
-const applyShellState = (state) => {
-  if (appShell) {
-    appShell.classList.toggle('is-sidebar-collapsed', !state.leftOpen);
-    appShell.classList.toggle('is-bottom-collapsed', !state.bottomOpen);
-  }
-  document.documentElement.classList.toggle('modal-is-open', state.paletteOpen);
-  if (!state.paletteOpen && appShell) {
-    const input = appShell.querySelector('[data-role="palette-input"]');
-    if (input instanceof HTMLInputElement) {
-      input.value = '';
-    }
-  }
-  if (state.theme === 'light') {
-    document.documentElement.setAttribute('data-theme', 'light');
-  } else if (state.theme === 'dark') {
-    document.documentElement.setAttribute('data-theme', 'dark');
-  } else {
-    document.documentElement.removeAttribute('data-theme');
-  }
+// Persist view state to localStorage.
+const persistState = (state) => {
+  const payload = {
+    leftOpen: state.leftOpen,
+    bottomOpen: state.bottomOpen,
+    activeId: state.activeId,
+    theme: state.theme,
+    activeActivity: state.activeActivity,
+  };
+  localStorage.setItem(PERSIST_KEY, JSON.stringify(payload));
 };
 
-// (CHEATING: side state to detect transition of certain app state)
-const Previous = {
-  paletteOpen: appStore.value.paletteOpen,
-  activeActivity: appStore.value.activeActivity,
+// Restore view state from localStorage.
+const restoreState = (appStore) => {
+  const state = appStore.value;
+  const raw = localStorage.getItem(PERSIST_KEY);
+  if (!raw) return;
+  try {
+    const parsed = JSON.parse(raw);
+    const activity = state.activities.find(a => a.id === parsed.activeActivity);
+    appStore.patch({
+      leftOpen:
+        typeof parsed.leftOpen === 'boolean' ? parsed.leftOpen : defaultState.leftOpen,
+      bottomOpen:
+        typeof parsed.bottomOpen === 'boolean'
+          ? parsed.bottomOpen
+          : defaultState.bottomOpen,
+      activeId: typeof parsed.activeId === 'string' ? parsed.activeId : defaultState.activeId,
+      theme:
+        parsed.theme === 'light' || parsed.theme === 'dark' || parsed.theme === 'system'
+          ? parsed.theme
+          : defaultState.theme,
+      activeActivity:
+        activity ? activity.id : defaultState.activeActivity,
+    });
+  } catch (error) {
+    localStorage.removeItem(PERSIST_KEY);
+  }
 };
 
 // React to state changes for focus, persistence, and shell classes.
 document.addEventListener('reef:signal-app', (event) => {
   const state = event.detail;
-  applyShellState(state);
   persistState(state);
-  if (state.paletteOpen && !Previous.palleteOpen) {
+  updateAppShell(state, appShell);
+
+  // findme palette
+  if (state.paletteOpen && !CheatBag.previousStates.palleteOpen) {
+    // Force focus to command palette when it goes from hidden to showing
     reef.focus('[data-role="palette-input"]');
   }
-  if (state.activeActivity === 'search' && Previous.activeActivity !== 'search') {
+  CheatBag.previousStates.paletteOpen = state.paletteOpen;
+
+  // findme search
+  if (state.activeActivity === 'search' && CheatBag.previousStates.activeActivity !== 'search') {
+    // Force focus to search box when it the search activity becomes active
     reef.focus('[data-role="search-input"]');
   }
-  Previous.paletteOpen = state.paletteOpen;
-  Previous.activeActivity = state.activeActivity;
+  CheatBag.previousStates.activeActivity = state.activeActivity;
 });
 
-
-
-// Codex added this to fix the search event bug, see S1 in BUGS.md.
-// Goes straight-to-the-DOM and hotwires search event handlers. But it works. Thanks Codex.
-document.addEventListener('reef:render', () => {
-  const searchInput = appShell.querySelector('[data-role="search-input"]');
-  if (searchInput instanceof HTMLInputElement) {
-    if (searchInput.oninput !== appEvents.onSearchInput) {
-      // console.log("FIXING onSearchInput");
-      searchInput.oninput = appEvents.onSearchInput;
-    }
-    if (searchInput.onkeydown !== appEvents.onSearchKeyDown) {
-      // console.log("FIXING onSearchKeyDown");
-      searchInput.onkeydown = appEvents.onSearchKeyDown;
-    }
-  }
-  // (secondary hack added by croz; dynamic addition of activity buttons jukes the @onclick reef stuff)
-  appShell.querySelectorAll('button.activity-button').forEach(button => {
-    if (button.onclick !== appEvents.onActivityClick) {
-      button.onclick = appEvents.onActivityClick;
-    }
-  });
-});
+// FIXME move this back to startAppShell:
+const appSelector = ".app";
+const appShell = document.querySelector(appSelector);
 
 // Codex added this to fix the initial-tab-responsiveness issue
 appShell.addEventListener('click', (event) => {
   if (!(event.target instanceof Element)) return;
+  // findme tabs
   const closeButton = event.target.closest('.tab-close');
   if (closeButton) {
     event.preventDefault();
@@ -965,6 +934,8 @@ appShell.addEventListener('click', (event) => {
     }
     return;
   }
+
+  // findme doc
   const tab = event.target.closest('.tab-button');
   if (tab && !tab.onclick) {
     const docId = tab.getAttribute('data-doc-id');
@@ -981,6 +952,8 @@ appShell.addEventListener('click', (event) => {
     }
     return;
   }
+
+  // findme search
   const searchButton = event.target.closest('.search-item');
   if (searchButton && !searchButton.onclick) {
     const docId = searchButton.getAttribute('data-doc-id');
@@ -990,70 +963,6 @@ appShell.addEventListener('click', (event) => {
   }
 });
 
-if (appShell) {
-  reef.component(appShell, appTemplate, { signals: ['app'], events: appEvents });
-}
-
-// Codex added this to fix the search event bug, see S1 in BUGS.md.
-// Goes straight-to-the-DOM and hotwires search event handlers. But it works. Thanks Codex.
-// findme search
-document.addEventListener('reef:render', () => {
-  const searchInput = appShell.querySelector('[data-role="search-input"]');
-  if (searchInput instanceof HTMLInputElement) {
-    if (searchInput.oninput !== appEvents.onSearchInput) {
-      // console.log("FIXING onSearchInput");
-      searchInput.oninput = appEvents.onSearchInput;
-    }
-    if (searchInput.onkeydown !== appEvents.onSearchKeyDown) {
-      // console.log("FIXING onSearchKeyDown");
-      searchInput.onkeydown = appEvents.onSearchKeyDown;
-    }
-  }
-  // (secondary hack added by croz; dynamic addition of activity buttons jukes the @onclick reef stuff)
-  appShell.querySelectorAll('button.activity-button').forEach(button => {
-    if (button.onclick !== appEvents.onActivityClick) {
-      button.onclick = appEvents.onActivityClick;
-    }
-  });
-});
-
-// Codex added this to fix the initial-tab-responsiveness issue
-// findme tabs
-appShell.addEventListener('click', (event) => {
-  if (!(event.target instanceof Element)) return;
-  const closeButton = event.target.closest('.tab-close');
-  if (closeButton) {
-    event.preventDefault();
-    const docId = closeButton.getAttribute('data-doc-id');
-    if (docId) {
-      appStore.closeTab(docId);
-    }
-    return;
-  }
-  const tab = event.target.closest('.tab-button');
-  if (tab && !tab.onclick) {
-    const docId = tab.getAttribute('data-doc-id');
-    if (docId) {
-      appStore.setActiveDoc(docId);
-    }
-    return;
-  }
-  const fileButton = event.target.closest('.file-button');
-  if (fileButton && !fileButton.onclick) {
-    const docId = fileButton.getAttribute('data-doc-id');
-    if (docId) {
-      appStore.setActiveDoc(docId);
-    }
-    return;
-  }
-  const searchButton = event.target.closest('.search-item');
-  if (searchButton && !searchButton.onclick) {
-    const docId = searchButton.getAttribute('data-doc-id');
-    if (docId) {
-      appStore.setActiveDoc(docId);
-    }
-  }
-});
 
 
 // ---------------------------------------------------------------------------------------
@@ -1125,6 +1034,70 @@ document.addEventListener('keydown', (event) => {
 });
 
 
+// ---------------------------------------------------------------------------------------
+// UI: Event listener hacks
+
+// Codex added this to fix the search event bug, see S1 in BUGS.md.
+// Goes straight-to-the-DOM and hotwires search event handlers. But it works. Thanks Codex.
+// findme search
+document.addEventListener('reef:render', () => {
+  // findme search
+  const searchInput = appShell.querySelector('[data-role="search-input"]');
+  if (searchInput instanceof HTMLInputElement) {
+    if (searchInput.oninput !== appEvents.onSearchInput) {
+      searchInput.oninput = appEvents.onSearchInput;
+    }
+    if (searchInput.onkeydown !== appEvents.onSearchKeyDown) {
+      searchInput.onkeydown = appEvents.onSearchKeyDown;
+    }
+  }
+  // (secondary hack added by croz; dynamic addition of activity buttons jukes the @onclick reef stuff)
+  // findme activity
+  appShell.querySelectorAll('button.activity-button').forEach(button => {
+    if (button.onclick !== appEvents.onActivityClick) {
+      button.onclick = appEvents.onActivityClick;
+    }
+  });
+});
+
+// Codex added this to fix the initial-tab-responsiveness issue
+// findme tabs
+appShell.addEventListener('click', (event) => {
+  if (!(event.target instanceof Element)) return;
+  const closeButton = event.target.closest('.tab-close');
+  if (closeButton) {
+    event.preventDefault();
+    const docId = closeButton.getAttribute('data-doc-id');
+    if (docId) {
+      appStore.closeTab(docId);
+    }
+    return;
+  }
+  const tab = event.target.closest('.tab-button');
+  if (tab && !tab.onclick) {
+    const docId = tab.getAttribute('data-doc-id');
+    if (docId) {
+      appStore.setActiveDoc(docId);
+    }
+    return;
+  }
+  const fileButton = event.target.closest('.file-button');
+  if (fileButton && !fileButton.onclick) {
+    const docId = fileButton.getAttribute('data-doc-id');
+    if (docId) {
+      appStore.setActiveDoc(docId);
+    }
+    return;
+  }
+  const searchButton = event.target.closest('.search-item');
+  if (searchButton && !searchButton.onclick) {
+    const docId = searchButton.getAttribute('data-doc-id');
+    if (docId) {
+      appStore.setActiveDoc(docId);
+    }
+  }
+});
+
 
 // ---------------------------------------------------------------------------------------
 // UI: Responsiveness Hacks
@@ -1151,7 +1124,10 @@ window.addEventListener('resize', () => {
 });
 
 // ---------------------------------------------------------------------------------------
+//
 // DEMO
+//
+// ---------------------------------------------------------------------------------------
 
 // Load demo docs from local JSON.
 const loadDocs = async (appStore) => {
@@ -1167,10 +1143,21 @@ const loadDocs = async (appStore) => {
   }
 };
 
-// Initial app bootstrap and responsive sidebar sync.
-document.addEventListener('DOMContentLoaded', () => {
-  restoreState(appStore);
-  loadDocs(appStore);
-  applyShellState(appStore.value);
-  handleResponsiveSidebar(appStore);
-});
+function initDemo(appStore) {
+  // Initial app bootstrap and responsive sidebar sync.
+  document.addEventListener('DOMContentLoaded', () => {
+    restoreState(appStore);
+    loadDocs(appStore);
+    updateAppShell(appStore.value);
+    handleResponsiveSidebar(appStore);
+  });
+}
+
+const appStore = buildAppStore();
+CheatBag.commands = buildCommands(appStore);
+CheatBag.previousStates = {
+  paletteOpen: appStore.value.paletteOpen,
+  activeActviity: appStore.value.activeActivity,
+};
+startAppShell();
+initDemo(appStore);
