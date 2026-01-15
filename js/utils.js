@@ -18,3 +18,12 @@ export const boundMethod = (obj, methodName) => obj[methodName].bind(obj);
 export function getType(obj) {
   return Object.prototype.toString.call(obj).slice(8, -1).toLowerCase();
 }
+
+/**
+ * Get the element from the UI
+ * @param  {String|Node} elem The element or selector string
+ * @return {Node}             The element
+ */
+export function getElem(elem) {
+  return typeof elem === 'string' ? document.querySelector(elem) : elem;
+}
