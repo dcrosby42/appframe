@@ -4,7 +4,7 @@ import {
   highlightMatch,
   buildSnippet,
 } from "./template_utils.js";
-import { getElem } from "./utils.js";
+import { getElem, boundMethod } from "./utils.js";
 import { markdownToHtml } from "./md_utils.js";
 
 
@@ -88,20 +88,8 @@ const DefaultAppState = {
   searchSelectedIndex: 0,
   paletteQuery: '',
   paletteSelectedIndex: 0,
-  activities: [
-    {
-      id: "explorer",
-      label: "Explorer",
-      placeholderLetter: "E",
-      keyboardMeta: "1",
-    },
-    {
-      id: "search",
-      label: "Search",
-      placeholderLetter: "S",
-      keyboardMeta: "2",
-    },
-  ],
+  activities: [],
+  plugins: [],
 };
 
 class AppFrame {
@@ -114,10 +102,14 @@ class AppFrame {
     this.signalName = 'app';         // reef signal suffix
     this.persistKey = 'appframe:ui'; // localstorage key
     this.responsiveSidebarBreakpoint = 1024;
+
+    this.loadedPlugins = {};
+
     this.initAppStore();             // builds this.appStore
     this.initAppEvents();            // builds this.appEvents
     this.initCommands();             // builds this.commands
     this.initPreviousStates();
+    this.initApi();
 
     //
     // Startup
@@ -155,9 +147,20 @@ class AppFrame {
     return this.appStore.value;
   }
 
+  initApi() {
+    // const self = this;
+    const appStore = this.appStore;
+    this.api = {
+      addPlugin: boundMethod(appStore, "addPlugin"),
+      addActivity: boundMethod(appStore, "addActivity"),
+      sendError: boundMethod(this, "debug")
+    };
+  }
+
   // Central app state + actions, emitting reef:signal-app on change.
   initAppStore() {
     const self = this;
+
     this.appStore = reef.store(
       { ...DefaultAppState },
       {
@@ -289,9 +292,18 @@ class AppFrame {
             state.theme = theme;
           }
         },
+        addPlugin(state, plugin) {
+          state.plugins.push({ ...plugin.meta });
+          self.loadedPlugins[plugin.meta.id] = plugin.load(self.api);
+          // self.debug("Added plugin", plugin.meta);
+        },
       },
       this.signalName,
     );
+  }
+
+  addPlugin(plugin) {
+    this.appStore.addPlugin(plugin);
   }
 
 
@@ -608,21 +620,22 @@ class AppFrame {
       }
     });
 
-    Object.keys(state.docs).forEach((docId) => {
-      const content = state.docs[docId].toLowerCase();
-      if (
-        !normalized ||
-        docId.toLowerCase().includes(normalized) ||
-        content.includes(normalized)
-      ) {
-        items.push({
-          type: 'doc',
-          title: `Open ${docId}`,
-          docId,
-          snippet: buildSnippet(state.docs[docId], normalized),
-        });
-      }
-    });
+    // TODO: relocate this outside of AppFrame
+    // Object.keys(state.docs).forEach((docId) => {
+    //   const content = state.docs[docId].toLowerCase();
+    //   if (
+    //     !normalized ||
+    //     docId.toLowerCase().includes(normalized) ||
+    //     content.includes(normalized)
+    //   ) {
+    //     items.push({
+    //       type: 'doc',
+    //       title: `Open ${docId}`,
+    //       docId,
+    //       snippet: buildSnippet(state.docs[docId], normalized),
+    //     });
+    //   }
+    // });
 
     return items;
   }
@@ -1086,6 +1099,10 @@ class AppFrame {
     }
   };
 
+  debug(msg, ...args) {
+    console.log(`AppFrame: ${msg}`, ...args);
+  }
+
   // Subscribe to window size to manage sidebar autocollapse
   initResponsiveSidebar() {
     window.addEventListener('resize', this.updateSidebarVisibility.bind(this));
@@ -1122,23 +1139,34 @@ class AppFrame {
 
 
 
-// Load demo docs from local JSON.
-const loadDocs = async (appStore) => {
-  try {
-    const response = await fetch('data/text-docs.json', { cache: 'no-store' });
-    if (!response.ok) {
-      throw new Error(`Failed to load docs (${response.status})`);
-    }
-    const docs = await response.json();
-    appStore.setDocs(docs);
-  } catch (error) {
-    appStore.setError('Unable to load documents. Check the data file.');
+
+class DocEditorModule {
+  constructor() {
   }
-};
+
+  load(appFrame) {
+  }
+
+  unload(appFrame) {
+  }
+}
+
+// Plugin
+// * meta
+// *   id
+// *   name
+// * construct()
+
+import { plugin as docDemoPlugin } from "./doc_demo.plugin.js";
 
 // Bootstrap the demo
 document.addEventListener('DOMContentLoaded', () => {
   const appFrame = new AppFrame(".app");
-  loadDocs(appFrame.store);
+  // window.appFrame = appFrame; // DEBUG ONLY
+  appFrame.appStore.addPlugin(docDemoPlugin);
 });
+
+
+
+
 
