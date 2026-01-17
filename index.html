@@ -37,7 +37,7 @@
 
     const boot = async () => {
       if (useVue) {
-        await loadScript('https://unpkg.com/vue@3/dist/vue.global.prod.js');
+        await loadScript('js/vendor/vue.global.prod.js');
         await loadScript('js/appv.js');
         return;
       }
