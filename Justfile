@@ -11,5 +11,5 @@ serve:
   python3 -m http.server {{http_port}}
 
 # Run local http server scratch site
-scratch:
-  cd scratch && python3 -m http.server {{scratch_port}}
+vue:
+  cd scratch/vue-pico && python3 -m http.server {{scratch_port}}
