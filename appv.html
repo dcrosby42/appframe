@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Appframe (Vue)</title>
+  <link rel="icon" href="img/appframe-icon-32.png" type="image/png" sizes="32x32" />
+  <link rel="stylesheet" href="css/vendor/pico.min.css" />
+  <link rel="stylesheet" href="css/app.css" />
+</head>
+
+<body>
+  <main class="app"></main>
+
+  <script type="module">
+    import { marked } from "./js/vendor/marked.esm.js";
+    window.marked = marked;
+  </script>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <script src="js/appv.js"></script>
+</body>
+
+</html>

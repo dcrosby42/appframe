@@ -15,12 +15,38 @@
   <!-- handled by our reef.js application -->
   <main class="app"></main>
 
-  <script src="js/vendor/reef.min.js"></script>
   <script type="module">
     import { marked } from "./js/vendor/marked.esm.js";
     window.marked = marked;
   </script>
-  <script type="module" src="js/app.js"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const useVue = params.get('ui') === 'vue';
+
+    const loadScript = (src, options = {}) =>
+      new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = src;
+        if (options.type) {
+          script.type = options.type;
+        }
+        script.onload = resolve;
+        script.onerror = reject;
+        document.body.appendChild(script);
+      });
+
+    const boot = async () => {
+      if (useVue) {
+        await loadScript('https://unpkg.com/vue@3/dist/vue.global.prod.js');
+        await loadScript('js/appv.js');
+        return;
+      }
+      await loadScript('js/vendor/reef.min.js');
+      await loadScript('js/app.js', { type: 'module' });
+    };
+
+    boot();
+  </script>
 </body>
 
 </html>
