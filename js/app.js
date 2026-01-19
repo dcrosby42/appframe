@@ -7,89 +7,32 @@ import {
 import { getElem, boundMethod } from "./utils.js";
 import { markdownToHtml } from "./md_utils.js";
 
+import { initAppStoreFuncs, paletteTemplate } from "./command_palette.js";
 
-
-// ---------------------------------------------------------------------------------------
-// Demo: Editor Tabs
-
-// Add a document to the open tabs list if missing.
-const addOpenTab = (state, docId) => {
-  if (!state.docs[docId]) return;
-  if (!state.openTabs.includes(docId)) {
-    state.openTabs.push(docId);
-  }
-};
-
-// Remove a document from open tabs and update active selection.
-const removeOpenTab = (state, docId) => {
-  const index = state.openTabs.indexOf(docId);
-  if (index === -1) return;
-  state.openTabs.splice(index, 1);
-  if (state.activeId !== docId) return;
-  const nextId =
-    state.openTabs[index] || state.openTabs[index - 1] || state.openTabs[0] || null;
-  state.activeId = nextId;
-};
-
-// ---------------------------------------------------------------------------------------
-// Demo: Search
-
-// Build search results for the sidebar.
-const buildSearchItems = (state, query) => {
-  const normalized = query.trim().toLowerCase();
-  if (!normalized) return [];
-  return Object.keys(state.docs)
-    .filter((docId) => {
-      const content = state.docs[docId].toLowerCase();
-      return docId.toLowerCase().includes(normalized) || content.includes(normalized);
-    })
-    .map((docId) => ({
-      docId,
-      title: docId,
-      snippet: buildSnippet(state.docs[docId], normalized),
-    }));
-};
-
-// Clamp the search selection to the available items.
-const getSearchSelectedIndex = (state, items) => {
-  if (!items.length) return 0;
-  const max = items.length - 1;
-  if (state.searchSelectedIndex < 0 || state.searchSelectedIndex > max) {
-    return 0;
-  }
-  return state.searchSelectedIndex;
-};
-
-
-// Check if a document ID represents a markdown file.
-const isMarkdownDoc = (docId) =>
-  docId.toLowerCase().endsWith('.md') || docId.toLowerCase().endsWith('.markdown');
-
-// Create a 3-letter badge for a doc ID.
-// findme doc
-const getDocBadge = (docId) => {
-  const parts = docId.split('.');
-  const ext = parts.length > 1 ? parts.pop() : 'file';
-  return ext.slice(0, 3).toUpperCase();
-};
 
 const DefaultAppState = {
-  docs: {},
-  openTabs: [],
-  activeId: null,
+  // docs: {},
+  // openTabs: [],
+  // activeId: null,
+
   error: null,
+
   leftOpen: true,
   autoSidebarCollapsed: false,
   bottomOpen: true,
   paletteOpen: false,
+
   theme: 'system',
-  activeActivity: 'explorer',
-  searchQuery: '',
-  searchSelectedIndex: 0,
-  paletteQuery: '',
-  paletteSelectedIndex: 0,
+
   activities: [],
-  plugins: [],
+  activeActivity: 'explorer',
+
+  // searchQuery: '',
+  // searchSelectedIndex: 0,
+
+  paletteQuery: '', // move?
+  paletteSelectedIndex: 0, // move?
+
 };
 
 class AppFrame {
@@ -103,7 +46,7 @@ class AppFrame {
     this.persistKey = 'appframe:ui'; // localstorage key
     this.responsiveSidebarBreakpoint = 1024;
 
-    this.loadedPlugins = {};
+    this.plugins = {};
 
     this.initAppStore();             // builds this.appStore
     this.initAppEvents();            // builds this.appEvents
@@ -151,7 +94,7 @@ class AppFrame {
     // const self = this;
     const appStore = this.appStore;
     this.api = {
-      addPlugin: boundMethod(appStore, "addPlugin"),
+      addPlugin: boundMethod(this, "addPlugin"),
       addActivity: boundMethod(appStore, "addActivity"),
       sendError: boundMethod(this, "debug")
     };
@@ -164,6 +107,7 @@ class AppFrame {
     this.appStore = reef.store(
       { ...DefaultAppState },
       {
+        ...initAppStoreFuncs(self), // command palette actions
         patch(state, partial) {
           Object.assign(state, partial);
         },
@@ -174,19 +118,7 @@ class AppFrame {
         toggleBottom(state) {
           state.bottomOpen = !state.bottomOpen;
         },
-        showPalette(state) {
-          state.paletteOpen = true;
-          state.paletteQuery = '';
-          state.paletteSelectedIndex = 0;
-        },
-        hidePalette(state) {
-          state.paletteOpen = false;
-        },
-        setActiveDoc(state, docId) {
-          if (!state.docs[docId]) return;
-          state.activeId = docId;
-          addOpenTab(state, docId);
-        },
+
         setActiveActivity(state, activity) {
           state.activeActivity = activity;
           state.leftOpen = true;
@@ -195,6 +127,7 @@ class AppFrame {
           }
         },
         addActivity(state, activitySpec) {
+          console.log("addActivity", activitySpec);
           if (!activitySpec || !activitySpec.id)
             return;
           if (!state.activities.find(a => a.id === activitySpec.id))
@@ -216,94 +149,30 @@ class AppFrame {
             state.activities.splice(idx, 1);
           }
         },
-        setSearchQuery(state, query) {
-          state.searchQuery = query;
-          state.searchSelectedIndex = 0;
-        },
-        moveSearchSelection(state, direction) {
-          const items = buildSearchItems(state, state.searchQuery);
-          if (!items.length) return;
-          const lastIndex = items.length - 1;
-          const currentIndex = getSearchSelectedIndex(state, items);
-          const nextIndex = currentIndex + direction;
-          state.searchSelectedIndex =
-            nextIndex < 0 ? lastIndex : nextIndex > lastIndex ? 0 : nextIndex;
-        },
-        executeSearchSelection(state) {
-          const items = buildSearchItems(state, state.searchQuery);
-          const selectedIndex = getSearchSelectedIndex(state, items);
-          const item = items[selectedIndex];
-          if (item) {
-            state.activeId = item.docId;
-            addOpenTab(state, item.docId);
+
+
+        setTheme(state, theme) {
+          if (theme === 'light' || theme === 'dark' || theme === 'system') {
+            state.theme = theme;
           }
         },
         toggleTheme(state) {
           state.theme =
             state.theme === 'light' ? 'dark' : state.theme === 'dark' ? 'system' : 'light';
         },
-        setPaletteQuery(state, query) {
-          state.paletteQuery = query;
-          state.paletteSelectedIndex = 0;
-        },
-        movePaletteSelection(state, direction) {
-          const items = self.buildPaletteItems(state, self.commands);
-          if (!items.length) return;
-          const lastIndex = items.length - 1;
-          const currentIndex = self.getPaletteSelectedIndex(state, items);
-          const nextIndex = currentIndex + direction;
-          state.paletteSelectedIndex =
-            nextIndex < 0 ? lastIndex : nextIndex > lastIndex ? 0 : nextIndex;
-        },
-        executePaletteSelection(state) {
-          const items = self.buildPaletteItems(state, self.commands);
-          const selectedIndex = self.getPaletteSelectedIndex(state, items);
-          const item = items[selectedIndex];
-          if (!item) return;
-          if (item.type === 'command') {
-            item.run();
-            state.paletteOpen = false;
-            state.paletteQuery = '';
-            return;
-          }
-          if (item.type === 'doc') {
-            state.activeId = item.docId;
-            state.paletteOpen = false;
-            state.paletteQuery = '';
-            addOpenTab(state, item.docId);
-          }
-        },
-        setDocs(state, docs) {
-          state.docs = docs;
-          state.error = null;
-          const ids = Object.keys(docs);
-          const preferredId = docs['notes.md'] ? 'notes.md' : ids[0] || null;
-          state.activeId = preferredId;
-          state.openTabs = preferredId ? [preferredId] : [];
-        },
-        closeTab(state, docId) {
-          removeOpenTab(state, docId);
-        },
+
         setError(state, message) {
           state.error = message;
-        },
-        setTheme(state, theme) {
-          if (theme === 'light' || theme === 'dark' || theme === 'system') {
-            state.theme = theme;
-          }
-        },
-        addPlugin(state, plugin) {
-          state.plugins.push({ ...plugin.meta });
-          self.loadedPlugins[plugin.meta.id] = plugin.load(self.api);
-          // self.debug("Added plugin", plugin.meta);
         },
       },
       this.signalName,
     );
   }
 
-  addPlugin(plugin) {
-    this.appStore.addPlugin(plugin);
+  addPlugin(pluginModule) {
+    const id = pluginModule.meta.id;
+    const plugin = pluginModule.load(this.api);
+    this.plugins[id] = plugin;
   }
 
 
@@ -319,53 +188,6 @@ class AppFrame {
   // Main UI template for the app shell.
   template() {
     const state = this.appStore.value;
-    const tabItems = state.openTabs
-      .filter((docId) => Boolean(state.docs[docId]))
-      .map((docId) => {
-        const badge = getDocBadge(docId);
-        const isActive = docId === state.activeId;
-        const buttonClasses = isActive ? 'tab-button' : 'tab-button secondary outline';
-        const tabClass = isActive ? 'tab-shell is-active' : 'tab-shell';
-        return `
-        <li>
-          <div class="${tabClass}">
-            <button class="${buttonClasses}" type="button" role="tab" data-doc-id="${escapeAttr(
-          docId
-        )}" @onclick="onTabClick">
-            <span class="tab-badge">${escapeHtml(badge)}</span>
-            <span>${escapeHtml(docId)}</span>
-          </button>
-            <button
-              class="tab-close"
-              type="button"
-              data-doc-id="${escapeAttr(docId)}"
-              aria-label="Close ${escapeAttr(docId)}"
-              @onclick="onTabClose"
-            >
-              x
-            </button>
-          </div>
-        </li>
-      `;
-      })
-      .join('');
-    const fileItems = Object.keys(state.docs)
-      .map((docId) => {
-        const badge = getDocBadge(docId);
-        const isActive = docId === state.activeId;
-        const buttonClasses = `file-button${isActive ? ' is-active' : ''}`;
-        return `
-        <li key="${escapeHtml(docId)}">
-          <button class="${buttonClasses}" type="button" data-doc-id="${escapeAttr(
-          docId
-        )}" @onclick="onFileClick">
-            <span class="file-badge" @onclick="onFileClick">${escapeHtml(badge)}</span>
-            <span @onclick="onFileClick">${escapeHtml(docId)}</span>
-          </button>
-        </li>
-      `;
-      })
-      .join('');
 
     const activityButtonsUL = "<ul>" + state.activities.map((activity) => {
       const isActive = state.activeActivity === activity.id;
@@ -388,41 +210,10 @@ class AppFrame {
     }
 
 
-    const sidebarContents = {};
-    sidebarContents.explorer = `
-        <div class="sidebar-view ${state.activeActivity === 'explorer' ? '' : 'is-hidden'}" data-view="explorer">
-          <details class="sidebar-section" open>
-            <summary>Files</summary>
-            <div>
-              <ul class="file-list" data-role="file-list" tabindex="0" @onfocus="onFileListFocus" @onkeydown="onFileKeyDown">
-                ${fileItems}
-              </ul>
-            </div>
-          </details>
-          <details class="sidebar-section" open>
-            <summary>Metadata</summary>
-            <div>
-              <p>(ok, this is just a placeholder for another segment in the sidebar)</p>
-            </div>
-          </details>
-        </div>`;
+    // const sidebarContents = {};
 
-    sidebarContents.search = `
-        <div class="sidebar-view ${state.activeActivity === 'search' ? '' : 'is-hidden'}" data-view="search">
-          <div class="search-panel">
-            <label for="sidebar-search">Search</label>
-            <input id="sidebar-search" type="search" placeholder="Search docs..." data-role="search-input" value="${escapeAttr(
-      state.searchQuery
-    )}" @oninput="onSearchInput" @onkeydown="onSearchKeyDown" />
-            <div class="search-results" data-role="search-results">
-              ${this.searchResultsTemplate(state)}
-            </div>
-          </div>
-        </div>`;
 
-    sidebarContents.dude = `<em>Dude!</em>`;
-
-    const sidebarInnards = sidebarContents[state.activeActivity];
+    // const sidebarInnards = sidebarContents[state.activeActivity];
 
     return `
     <aside class="activity-bar" aria-label="Activity Bar">
@@ -442,42 +233,12 @@ class AppFrame {
       </header>
 
       <div class="sidebar-content">
-        ${sidebarInnards}
+        <!-- $ {sidebarInnards} -->
       </div>
     </aside>
 
     <section class="workbench" aria-label="Workbench">
-      <header class="tabs">
-        <nav aria-label="Open documents">
-          <ul class="tab-list" role="tablist" data-role="tab-list">
-            ${tabItems}
-          </ul>
-          <ul>
-            <li>
-              <button
-                class="hamburger-button secondary outline"
-                type="button"
-                data-action="toggle-left"
-                title="Toggle sidebar (Ctrl+B)"
-                aria-label="Toggle sidebar"
-                @onclick="onToggleLeft"
-              >
-                Menu
-              </button>
-            </li>
-            <li>
-              <button class="secondary outline" type="button" data-action="toggle-palette" title="Command palette (Ctrl+P)" @onclick="onTogglePalette">
-                Cmd
-              </button>
-            </li>
-          </ul>
-        </nav>
-      </header>
-      <section class="editor-area" aria-label="Editor">
-        <article class="editor-placeholder" data-role="editor-content">
-          ${this.editorTemplate(state)}
-        </article>
-      </section>
+      (workbench)
     </section>
 
     <section class="bottom-panel${state.bottomOpen ? '' : ' is-collapsed'}" data-panel="bottom" aria-label="Bottom Panel">
@@ -491,79 +252,10 @@ class AppFrame {
       ${state.paletteOpen ? 'open' : ''}
       @onclick="onPaletteBackdrop"
     >
-      ${this.paletteTemplate(state, this.commands)}
+      ${paletteTemplate(state, this.commands)}
     </dialog>
   `;
   }
-
-  editorTemplate(state) {
-    if (state.error) {
-      return `<p>${escapeHtml(state.error)}</p>`;
-    }
-    if (!state.activeId) {
-      return '<p>No document selected.</p>';
-    }
-    const docId = escapeHtml(state.activeId);
-    const rawBody = state.docs[state.activeId] || '';
-    const body = isMarkdownDoc(state.activeId)
-      ? `<div class="markdown-body">${markdownToHtml(rawBody)}</div>`
-      : `<pre style="white-space: pre-wrap; margin: 12px 0 0;">${escapeHtml(
-        rawBody
-      )}</pre>`;
-    return body;
-  }
-
-  searchResultsTemplate(state) {
-    const query = state.searchQuery.trim();
-    if (!query) {
-      return '<div class="search-item">Type to search documents.</div>';
-    }
-    const items = buildSearchItems(state, query);
-    if (!items.length) {
-      return '<div class="search-item">No results.</div>';
-    }
-    const selectedIndex = getSearchSelectedIndex(state, items);
-    return items
-      .map((item, index) => {
-        const titleHtml = highlightMatch(item.title, query);
-        const snippetHtml = highlightMatch(item.snippet, query);
-        const isActive = index === selectedIndex ? ' is-active' : '';
-        return `
-        <button class="search-item secondary outline${isActive}" type="button" data-doc-id="${escapeAttr(
-          item.docId
-        )}" data-index="${index}" @onclick="onSearchClick">
-          <span class="palette-title">${titleHtml}</span>
-          <span class="palette-snippet">${snippetHtml}</span>
-        </button>
-      `;
-      })
-      .join('');
-  }
-
-  paletteResultsTemplate(state, commands) {
-    const items = this.buildPaletteItems(state, commands);
-    if (!items.length) {
-      return '<div class="palette-item">No results.</div>';
-    }
-    const selectedIndex = this.getPaletteSelectedIndex(state, items);
-    return items
-      .map((item, index) => {
-        const titleHtml = highlightMatch(item.title, state.paletteQuery);
-        const snippetHtml = highlightMatch(item.snippet || '', state.paletteQuery);
-        const isActive = index === selectedIndex;
-        const buttonClasses = `palette-item secondary outline${isActive ? ' is-active' : ''}`;
-        const snippet = item.snippet
-          ? `<span class="palette-snippet">${snippetHtml}</span>`
-          : '';
-        return `
-        <button class="${buttonClasses}" type="button" data-index="${index}" @onclick="onPaletteClick">
-          <span class="palette-title">${titleHtml}</span>
-          ${snippet}
-        </button>
-      `;
-      })
-      .join('');
-  };
 
 
   // Render bottom panel content.
@@ -591,64 +283,6 @@ class AppFrame {
   `;
   }
 
-  paletteTemplate(state, commands) {
-    return `
-    <article class="palette-dialog" aria-label="Command Palette">
-      <input type="search" placeholder="Type a command..." data-role="palette-input" value="${escapeAttr(
-      state.paletteQuery
-    )}" @oninput="onPaletteInput" />
-      <div class="palette-results" data-role="palette-results">
-        ${this.paletteResultsTemplate(state, commands)}
-      </div>
-    </article>
-  `;
-  }
-
-  // Build palette items from commands + docs.
-  buildPaletteItems(state, commands) {
-    const normalized = state.paletteQuery.trim().toLowerCase();
-    const items = [];
-
-    commands.forEach((command) => {
-      if (!normalized || command.label.toLowerCase().includes(normalized)) {
-        items.push({
-          type: 'command',
-          title: command.label,
-          snippet: 'Command',
-          run: command.run,
-        });
-      }
-    });
-
-    // TODO: relocate this outside of AppFrame
-    // Object.keys(state.docs).forEach((docId) => {
-    //   const content = state.docs[docId].toLowerCase();
-    //   if (
-    //     !normalized ||
-    //     docId.toLowerCase().includes(normalized) ||
-    //     content.includes(normalized)
-    //   ) {
-    //     items.push({
-    //       type: 'doc',
-    //       title: `Open ${docId}`,
-    //       docId,
-    //       snippet: buildSnippet(state.docs[docId], normalized),
-    //     });
-    //   }
-    // });
-
-    return items;
-  }
-
-  // Clamp the palette selection to the available items.
-  getPaletteSelectedIndex(state, items) {
-    if (!items.length) return 0;
-    const max = items.length - 1;
-    if (state.paletteSelectedIndex < 0 || state.paletteSelectedIndex > max) {
-      return 0;
-    }
-    return state.paletteSelectedIndex;
-  };
 
   // Apply app state to non-template area (ie, the app shell) such as theme, visibility etc
   updateAppShell() {
@@ -1019,22 +653,6 @@ class AppFrame {
         appStore.toggleBottom();
       }
 
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'd') {
-        event.preventDefault();
-        appStore.addActivity({
-          id: "dude",
-          label: "Dude",
-          placeholderLetter: "D",
-          keyboardMeta: "3",
-        });
-      }
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'f') {
-        event.preventDefault();
-        appStore.removeActivity({
-          id: "dude",
-        });
-      }
-
       // Activities quick nav
       if ((event.metaKey || event.ctrlKey)) {
         const activity = state.activities.find(a => a.keyboardMeta === event.key);
@@ -1137,33 +755,15 @@ class AppFrame {
   }
 }
 
+// -----------------------------------------------------------------------
 
-
-
-class DocEditorModule {
-  constructor() {
-  }
-
-  load(appFrame) {
-  }
-
-  unload(appFrame) {
-  }
-}
-
-// Plugin
-// * meta
-// *   id
-// *   name
-// * construct()
-
-import { plugin as docDemoPlugin } from "./doc_demo.plugin.js";
+import { plugin as docDemoPlugin } from "./editor.plugin.js";
 
 // Bootstrap the demo
 document.addEventListener('DOMContentLoaded', () => {
   const appFrame = new AppFrame(".app");
-  // window.appFrame = appFrame; // DEBUG ONLY
-  appFrame.appStore.addPlugin(docDemoPlugin);
+
+  appFrame.addPlugin(docDemoPlugin);
 });
 
 
