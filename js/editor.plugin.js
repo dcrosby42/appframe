@@ -4,61 +4,75 @@
 // *   name
 // * construct()
 
-// class Explorer {
-//   constructor(api) {
-//     this.api = api;
-//   }
-// }
-
-// ?? this was just a sketch
-// class DocEditorModule {
-//   constructor() {
-//   }
-
-//   load(appFrame) {
-//   }
-
-//   unload(appFrame) {
-//   }
-// }
+import { bindSurface } from "./surface-binding.js";
 
 const DefaultDemoState = {
   docs: [],
+  counter: 0,
 };
 
 class DocDemo {
   constructor(api) {
     this.signalName = "doc-demo";
     this.api = api;
-    // this.explorer = new Explorer(api);
 
-    const self = this;
     this.store = reef.store(
       { ...DefaultDemoState },
       {
         setDocs(state, docs) {
           state.docs = docs;
+        },
+        incrCounter(state) {
+          state.counter += 1;
         }
       },
       this.signalName,
     );
 
 
+
     const activities = [
       {
         id: "explorer",
+        surfaceId: "explorer1",
         label: "Explorer",
         placeholderLetter: "E",
         keyboardMeta: "1",
       },
       {
         id: "search",
+        surfaceId: "search1",
         label: "Search",
         placeholderLetter: "S",
         keyboardMeta: "2",
       },
     ];
     activities.forEach(a => this.api.addActivity(a));
+
+    bindSurface({
+      surfaceId: 'explorer1',
+      template: () => `<div><h2>Explore! c=${this.store.value.counter}</h2></div>`,
+      signals: [this.signalName],
+      handlers: {
+        click(e) {
+          console.log("EXPLORE click handler!", e);
+          // console.log(e.target.closest("appframe-surface"));
+        }
+      }
+    });
+    setInterval(() => { this.store.incrCounter(); }, 1000);
+
+    bindSurface({
+      surfaceId: 'search1',
+      template: () => `<div><h2>Search! c=${this.store.value.counter}</h2></div>`,
+      signals: [this.signalName],
+      handlers: {
+        click(e) {
+          console.log("SEARCH click handler!", e);
+          // console.log(e.target.closest("appframe-surface"));
+        }
+      }
+    });
 
     this.loadDocs();
   }
@@ -87,24 +101,25 @@ export const plugin = {
   },
 };
 
-        // setDocs(state, docs) {
-        //   state.docs = docs;
-        //   state.error = null;
-        //   const ids = Object.keys(docs);
-        //   const preferredId = docs['notes.md'] ? 'notes.md' : ids[0] || null;
-        //   state.activeId = preferredId;
-        //   state.openTabs = preferredId ? [preferredId] : [];
-        // },
 
-        // closeTab(state, docId) {
-        //   removeOpenTab(state, docId);
-        // },
+// setDocs(state, docs) {
+//   state.docs = docs;
+//   state.error = null;
+//   const ids = Object.keys(docs);
+//   const preferredId = docs['notes.md'] ? 'notes.md' : ids[0] || null;
+//   state.activeId = preferredId;
+//   state.openTabs = preferredId ? [preferredId] : [];
+// },
 
-        // setActiveDoc(state, docId) {
-        //   if (!state.docs[docId]) return;
-        //   state.activeId = docId;
-        //   addOpenTab(state, docId);
-        // },
+// closeTab(state, docId) {
+//   removeOpenTab(state, docId);
+// },
+
+// setActiveDoc(state, docId) {
+//   if (!state.docs[docId]) return;
+//   state.activeId = docId;
+//   addOpenTab(state, docId);
+// },
 
 
 // // ---------------------------------------------------------------------------------------
@@ -152,7 +167,7 @@ export const plugin = {
 //       )}</pre>`;
 //     return body;
 //   }
-      
+
 // // Create a 3-letter badge for a doc ID.
 // // findme doc
 // const getDocBadge = (docId) => {
@@ -162,103 +177,103 @@ export const plugin = {
 // };
 
 
-    // const tabItems = state.openTabs
-    //   .filter((docId) => Boolean(state.docs[docId]))
-    //   .map((docId) => {
-    //     const badge = getDocBadge(docId);
-    //     const isActive = docId === state.activeId;
-    //     const buttonClasses = isActive ? 'tab-button' : 'tab-button secondary outline';
-    //     const tabClass = isActive ? 'tab-shell is-active' : 'tab-shell';
-    //     return `
-    //     <li>
-    //       <div class="${tabClass}">
-    //         <button class="${buttonClasses}" type="button" role="tab" data-doc-id="${escapeAttr(
-    //       docId
-    //     )}" @onclick="onTabClick">
-    //         <span class="tab-badge">${escapeHtml(badge)}</span>
-    //         <span>${escapeHtml(docId)}</span>
-    //       </button>
-    //         <button
-    //           class="tab-close"
-    //           type="button"
-    //           data-doc-id="${escapeAttr(docId)}"
-    //           aria-label="Close ${escapeAttr(docId)}"
-    //           @onclick="onTabClose"
-    //         >
-    //           x
-    //         </button>
-    //       </div>
-    //     </li>
-    //   `;
-    //   })
-    //   .join('');
-    // const fileItems = Object.keys(state.docs)
-    //   .map((docId) => {
-    //     const badge = getDocBadge(docId);
-    //     const isActive = docId === state.activeId;
-    //     const buttonClasses = `file-button${isActive ? ' is-active' : ''}`;
-    //     return `
-    //     <li key="${escapeHtml(docId)}">
-    //       <button class="${buttonClasses}" type="button" data-doc-id="${escapeAttr(
-    //       docId
-    //     )}" @onclick="onFileClick">
-    //         <span class="file-badge" @onclick="onFileClick">${escapeHtml(badge)}</span>
-    //         <span @onclick="onFileClick">${escapeHtml(docId)}</span>
-    //       </button>
-    //     </li>
-    //   `;
-    //   })
-    //   .join('');
+// const tabItems = state.openTabs
+//   .filter((docId) => Boolean(state.docs[docId]))
+//   .map((docId) => {
+//     const badge = getDocBadge(docId);
+//     const isActive = docId === state.activeId;
+//     const buttonClasses = isActive ? 'tab-button' : 'tab-button secondary outline';
+//     const tabClass = isActive ? 'tab-shell is-active' : 'tab-shell';
+//     return `
+//     <li>
+//       <div class="${tabClass}">
+//         <button class="${buttonClasses}" type="button" role="tab" data-doc-id="${escapeAttr(
+//       docId
+//     )}" @onclick="onTabClick">
+//         <span class="tab-badge">${escapeHtml(badge)}</span>
+//         <span>${escapeHtml(docId)}</span>
+//       </button>
+//         <button
+//           class="tab-close"
+//           type="button"
+//           data-doc-id="${escapeAttr(docId)}"
+//           aria-label="Close ${escapeAttr(docId)}"
+//           @onclick="onTabClose"
+//         >
+//           x
+//         </button>
+//       </div>
+//     </li>
+//   `;
+//   })
+//   .join('');
+// const fileItems = Object.keys(state.docs)
+//   .map((docId) => {
+//     const badge = getDocBadge(docId);
+//     const isActive = docId === state.activeId;
+//     const buttonClasses = `file-button${isActive ? ' is-active' : ''}`;
+//     return `
+//     <li key="${escapeHtml(docId)}">
+//       <button class="${buttonClasses}" type="button" data-doc-id="${escapeAttr(
+//       docId
+//     )}" @onclick="onFileClick">
+//         <span class="file-badge" @onclick="onFileClick">${escapeHtml(badge)}</span>
+//         <span @onclick="onFileClick">${escapeHtml(docId)}</span>
+//       </button>
+//     </li>
+//   `;
+//   })
+//   .join('');
 
 
 // workbench content
-      // <header class="tabs">
-      //   <nav aria-label="Open documents">
-      //     <ul class="tab-list" role="tablist" data-role="tab-list">
-      //       ${tabItems}
-      //     </ul>
-      //     <ul>
-      //       <li>
-      //         <button
-      //           class="hamburger-button secondary outline"
-      //           type="button"
-      //           data-action="toggle-left"
-      //           title="Toggle sidebar (Ctrl+B)"
-      //           aria-label="Toggle sidebar"
-      //           @onclick="onToggleLeft"
-      //         >
-      //           Menu
-      //         </button>
-      //       </li>
-      //       <li>
-      //         <button class="secondary outline" type="button" data-action="toggle-palette" title="Command palette (Ctrl+P)" @onclick="onTogglePalette">
-      //           Cmd
-      //         </button>
-      //       </li>
-      //     </ul>
-      //   </nav>
-      // </header>
-      // <section class="editor-area" aria-label="Editor">
-      //   <article class="editor-placeholder" data-role="editor-content">
-      //     ${this.editorTemplate(state)}
-      //   </article>
-      // </section>
+// <header class="tabs">
+//   <nav aria-label="Open documents">
+//     <ul class="tab-list" role="tablist" data-role="tab-list">
+//       ${tabItems}
+//     </ul>
+//     <ul>
+//       <li>
+//         <button
+//           class="hamburger-button secondary outline"
+//           type="button"
+//           data-action="toggle-left"
+//           title="Toggle sidebar (Ctrl+B)"
+//           aria-label="Toggle sidebar"
+//           @onclick="onToggleLeft"
+//         >
+//           Menu
+//         </button>
+//       </li>
+//       <li>
+//         <button class="secondary outline" type="button" data-action="toggle-palette" title="Command palette (Ctrl+P)" @onclick="onTogglePalette">
+//           Cmd
+//         </button>
+//       </li>
+//     </ul>
+//   </nav>
+// </header>
+// <section class="editor-area" aria-label="Editor">
+//   <article class="editor-placeholder" data-role="editor-content">
+//     ${this.editorTemplate(state)}
+//   </article>
+// </section>
 
 
-    // sidebarContents.explorer = `
-    //     <div class="sidebar-view ${state.activeActivity === 'explorer' ? '' : 'is-hidden'}" data-view="explorer">
-    //       <details class="sidebar-section" open>
-    //         <summary>Files</summary>
-    //         <div>
-    //           <ul class="file-list" data-role="file-list" tabindex="0" @onfocus="onFileListFocus" @onkeydown="onFileKeyDown">
-    //             ${fileItems}
-    //           </ul>
-    //         </div>
-    //       </details>
-    //       <details class="sidebar-section" open>
-    //         <summary>Metadata</summary>
-    //         <div>
-    //           <p>(ok, this is just a placeholder for another segment in the sidebar)</p>
-    //         </div>
-    //       </details>
-    //     </div>`;
+// sidebarContents.explorer = `
+//     <div class="sidebar-view ${state.activeActivity === 'explorer' ? '' : 'is-hidden'}" data-view="explorer">
+//       <details class="sidebar-section" open>
+//         <summary>Files</summary>
+//         <div>
+//           <ul class="file-list" data-role="file-list" tabindex="0" @onfocus="onFileListFocus" @onkeydown="onFileKeyDown">
+//             ${fileItems}
+//           </ul>
+//         </div>
+//       </details>
+//       <details class="sidebar-section" open>
+//         <summary>Metadata</summary>
+//         <div>
+//           <p>(ok, this is just a placeholder for another segment in the sidebar)</p>
+//         </div>
+//       </details>
+//     </div>`;

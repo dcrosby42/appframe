@@ -1,13 +1,10 @@
-import {
-  escapeHtml,
-  escapeAttr,
-  highlightMatch,
-  buildSnippet,
-} from "./template_utils.js";
 import { getElem, boundMethod } from "./utils.js";
 import { markdownToHtml } from "./md_utils.js";
 
 import { initAppStoreFuncs, paletteTemplate } from "./command_palette.js";
+
+import { registerComponent as registerSurfaceComp } from "./appframe-surface.js";
+registerSurfaceComp();
 
 
 const DefaultAppState = {
@@ -35,7 +32,7 @@ const DefaultAppState = {
 
 };
 
-class AppFrame {
+export class AppFrame {
   constructor(elOrSelector) {
     this.appShell = getElem(elOrSelector);
     if (this.appShell === null) {
@@ -127,7 +124,7 @@ class AppFrame {
           }
         },
         addActivity(state, activitySpec) {
-          console.log("addActivity", activitySpec);
+          // console.log("addActivity", activitySpec);
           if (!activitySpec || !activitySpec.id)
             return;
           if (!state.activities.find(a => a.id === activitySpec.id))
@@ -161,9 +158,6 @@ class AppFrame {
             state.theme === 'light' ? 'dark' : state.theme === 'dark' ? 'system' : 'light';
         },
 
-        setError(state, message) {
-          state.error = message;
-        },
       },
       this.signalName,
     );
@@ -233,7 +227,7 @@ class AppFrame {
       </header>
 
       <div class="sidebar-content">
-        <!-- $ {sidebarInnards} -->
+        <appframe-surface id="${activity.surfaceId}" key="${activity.surfaceId}" reef-ignore></appframe-surface>
       </div>
     </aside>
 
@@ -754,19 +748,3 @@ class AppFrame {
     });
   }
 }
-
-// -----------------------------------------------------------------------
-
-import { plugin as docDemoPlugin } from "./editor.plugin.js";
-
-// Bootstrap the demo
-document.addEventListener('DOMContentLoaded', () => {
-  const appFrame = new AppFrame(".app");
-
-  appFrame.addPlugin(docDemoPlugin);
-});
-
-
-
-
-

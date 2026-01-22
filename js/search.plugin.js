@@ -64,3 +64,30 @@
 //     addOpenTab(state, item.docId);
 //   }
 // },
+
+// searchResultsTemplate(state) {
+//   const query = state.searchQuery.trim();
+//   if (!query) {
+//     return '<div class="search-item">Type to search documents.</div>';
+//   }
+//   const items = buildSearchItems(state, query);
+//   if (!items.length) {
+//     return '<div class="search-item">No results.</div>';
+//   }
+//   const selectedIndex = getSearchSelectedIndex(state, items);
+//   return items
+//     .map((item, index) => {
+//       const titleHtml = highlightMatch(item.title, query);
+//       const snippetHtml = highlightMatch(item.snippet, query);
+//       const isActive = index === selectedIndex ? ' is-active' : '';
+//       return `
+//       <button class="search-item secondary outline${isActive}" type="button" data-doc-id="${escapeAttr(
+//         item.docId
+//       )}" data-index="${index}" @onclick="onSearchClick">
+//         <span class="palette-title">${titleHtml}</span>
+//         <span class="palette-snippet">${snippetHtml}</span>
+//       </button>
+//     `;
+//     })
+//     .join('');
+// }
