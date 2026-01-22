@@ -4,11 +4,13 @@
 // *   name
 // * construct()
 
-import { bindSurface } from "./surface-binding.js";
+import { bindSurface, genSurfaceId } from "./surface-binding.js";
+import { boundMethod } from "./utils.js";
 
 const DefaultDemoState = {
   docs: [],
   counter: 0,
+  signalName: "doc-demo"
 };
 
 class DocDemo {
@@ -26,40 +28,34 @@ class DocDemo {
           state.counter += 1;
         }
       },
-      this.signalName,
+      DefaultDemoState.signalName,
     );
 
 
+    this.explorer = new ExplorerActivity(this.store);
+    this.search = new SearchActivity(this.store);
+    // console.log("Explorer spec:", this.explorer.spec());
 
     const activities = [
-      {
-        id: "explorer",
-        surfaceId: "explorer1",
-        label: "Explorer",
-        placeholderLetter: "E",
-        keyboardMeta: "1",
-      },
-      {
-        id: "search",
-        surfaceId: "search1",
-        label: "Search",
-        placeholderLetter: "S",
-        keyboardMeta: "2",
-      },
+      this.explorer.spec(),
+      this.search.spec(),
+      // {
+      //   id: "explorer",
+      //   surfaceId: "explorer1",
+      //   label: "Explorer",
+      //   placeholderLetter: "E",
+      //   keyboardMeta: "1",
+      // },
+      // {
+      //   id: "search",
+      //   surfaceId: "search1",
+      //   label: "Search",
+      //   placeholderLetter: "S",
+      //   keyboardMeta: "2",
+      // },
     ];
     activities.forEach(a => this.api.addActivity(a));
 
-    bindSurface({
-      surfaceId: 'explorer1',
-      template: () => `<div><h2>Explore! c=${this.store.value.counter}</h2></div>`,
-      signals: [this.signalName],
-      handlers: {
-        click(e) {
-          console.log("EXPLORE click handler!", e);
-          // console.log(e.target.closest("appframe-surface"));
-        }
-      }
-    });
     setInterval(() => { this.store.incrCounter(); }, 1000);
 
     bindSurface({
@@ -101,6 +97,98 @@ export const plugin = {
   },
 };
 
+class BaseActivity {
+  id = "_base_activity";
+  label = "BaseActivity";
+  placeholderLetter = "A";
+  keyboardMeta = null;
+  surfaceId = null;
+
+  constructor(store) {
+    this.store = store;
+    this.surfaceId = this.surfaceId || genSurfaceId();
+    this.setupBindings();
+  }
+
+  spec() {
+    return {
+      id: this.id,
+      surfaceId: this.surfaceId,
+      label: this.label,
+      placeholderLetter: this.placeholderLetter,
+      keyboardMeta: this.keyboardMeta,
+    };
+  }
+
+  setupBindings({ surfaceId, template, store, signals, handlers } = {}) {
+    store = store || this.store;
+    bindSurface({
+      surfaceId: surfaceId || this.surfaceId,
+      template: template || boundMethod(this, "template"),
+      signals: signals || (store && [store.value.signalName]) || null,
+      handlers: handlers || this.scanForHandlers(),
+    });
+  }
+
+  scanForHandlers() {
+    const handlers = {};
+
+    // Scan prototype methods for on_{TYPE}
+    const proto = Object.getPrototypeOf(this);
+    Object.getOwnPropertyNames(proto).forEach((name) => {
+      if (typeof this[name] !== "function") return;
+      if (!name.startsWith("on_")) return;
+
+      const type = name.slice(3); // after "on_"
+      if (!type) return;
+
+      handlers[type] = boundMethod(this, name);
+    });
+
+    return handlers;
+  }
+}
+
+class ExplorerActivity extends BaseActivity {
+  id = "explorer";
+  label = "Explorer";
+  placeholderLetter = "E";
+  keyboardMeta = "1";
+
+  constructor(store) {
+    super(store);
+  }
+
+  template() {
+    const state = this.store.value;
+    return `<h2>My Files</h2><div>count: ${state.counter}`;
+  }
+
+  on_click(e) {
+    console.log("ExplorerActivity: click!", e);
+  }
+}
+
+
+class SearchActivity extends BaseActivity {
+  id = "search";
+  label = "Search";
+  placeholderLetter = "S";
+  keyboardMeta = "2";
+
+  constructor(store) {
+    super(store);
+  }
+
+  template() {
+    const state = this.store.value;
+    return `<div><h2>Search! c=${state.counter}</h2></div>`;
+  }
+
+  on_click(e) {
+    console.log("SearchActivity: click!", e);
+  }
+}
 
 // setDocs(state, docs) {
 //   state.docs = docs;

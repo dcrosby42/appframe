@@ -27,7 +27,7 @@ class SurfaceBinding {
   constructor({ surfaceId, template, signals, handlers }) {
     // Create instance properties
     if (getType(surfaceId) !== "string") {
-      throw new Exception("SurfaceBinding surfaceId MUST be a string");
+      throw new Error(`SurfaceBinding surfaceId MUST be a string; got: ${surfaceId}`);
     }
     this.surfaceId = surfaceId;
     this.template = template;
@@ -172,4 +172,8 @@ class SurfaceBinding {
  */
 export function bindSurface({ surfaceId, template, signals, handlers }) {
   return new SurfaceBinding({ surfaceId, template, signals, handlers });
+}
+
+export function genSurfaceId() {
+  return "S-" + crypto.randomUUID().split("-").pop();
 }
