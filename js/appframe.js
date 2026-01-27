@@ -387,63 +387,6 @@ export class AppFrame {
           self.appStore.setActiveDoc(docId);
         }
       },
-      // Focus the active file when the list receives focus.
-      onFileListFocus(event) {
-        const list = event.currentTarget;
-        if (!(list instanceof HTMLElement)) return;
-        if (document.activeElement !== list) return;
-        const activeId = self.appStore.value.activeId;
-        let targetButton = null;
-        if (activeId && typeof CSS !== 'undefined' && typeof CSS.escape === 'function') {
-          targetButton = list.querySelector(
-            `.file-button[data-doc-id="${CSS.escape(activeId)}"]`
-          );
-        }
-        if (!targetButton) {
-          targetButton = list.querySelector('.file-button');
-        }
-        if (targetButton instanceof HTMLElement) {
-          targetButton.focus();
-        }
-      },
-      // Handle keyboard navigation for the file list.
-      onFileKeyDown(event) {
-        const list = event.currentTarget;
-        if (!(list instanceof HTMLElement)) return;
-        const buttons = Array.from(list.querySelectorAll('.file-button'));
-        if (!buttons.length) return;
-        const activeEl = document.activeElement;
-        let index = buttons.indexOf(activeEl);
-        if (index === -1) {
-          const activeId = self.appStore.value.activeId;
-          if (activeId && typeof CSS !== 'undefined' && typeof CSS.escape === 'function') {
-            const activeButton = list.querySelector(
-              `.file-button[data-doc-id="${CSS.escape(activeId)}"]`
-            );
-            index = activeButton ? buttons.indexOf(activeButton) : 0;
-          } else {
-            index = 0;
-          }
-        }
-        if (event.key === 'ArrowDown') {
-          event.preventDefault();
-          const nextIndex = index + 1 >= buttons.length ? 0 : index + 1;
-          buttons[nextIndex].focus();
-        }
-        if (event.key === 'ArrowUp') {
-          event.preventDefault();
-          const nextIndex = index - 1 < 0 ? buttons.length - 1 : index - 1;
-          buttons[nextIndex].focus();
-        }
-        if (event.key === 'Enter' && activeEl instanceof HTMLElement) {
-          const button = activeEl.closest('.file-button');
-          if (!button) return;
-          const docId = button.getAttribute('data-doc-id');
-          if (docId) {
-            this.appStore.setActiveDoc(docId);
-          }
-        }
-      },
       // Handle selection in search results.
       onSearchClick(event) {
         const button = event.target.closest('.search-item');
@@ -548,18 +491,6 @@ export class AppFrame {
         const docId = closeButton.getAttribute('data-doc-id');
         if (docId) {
           appStore.closeTab(docId);
-        }
-        return;
-      }
-
-
-      // onFileClick binding doesn't always work
-      // findme doc
-      const fileButton = event.target.closest('.file-button');
-      if (fileButton && !fileButton.onclick) {
-        const docId = fileButton.getAttribute('data-doc-id');
-        if (docId) {
-          appStore.setActiveDoc(docId);
         }
         return;
       }

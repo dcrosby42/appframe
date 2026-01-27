@@ -27,3 +27,10 @@ export function getType(obj) {
 export function getElem(elem) {
   return typeof elem === 'string' ? document.querySelector(elem) : elem;
 }
+
+
+export function stifleEvent(event) {
+  event.preventDefault();
+  event.stopPropagation();
+  return null;
+}
