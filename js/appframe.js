@@ -16,7 +16,7 @@ const DefaultAppState = {
 
   leftOpen: true,
   autoSidebarCollapsed: false,
-  bottomOpen: true,
+  bottomOpen: false,
   paletteOpen: false,
 
   theme: 'system',
@@ -93,7 +93,8 @@ export class AppFrame {
     this.api = {
       addPlugin: boundMethod(this, "addPlugin"),
       addActivity: boundMethod(appStore, "addActivity"),
-      sendError: boundMethod(this, "debug")
+      sendError: boundMethod(this, "debug"),
+      newSurface: boundMethod(this, "newSurface"),
     };
   }
 
@@ -178,6 +179,12 @@ export class AppFrame {
     };
   }
 
+  async newSurface(opts) {
+    return "workbench-main";
+  }
+  async releaseSurface(surfaceId) {
+    // 
+  }
 
   // Main UI template for the app shell.
   template() {
@@ -232,7 +239,9 @@ export class AppFrame {
     </aside>
 
     <section class="workbench" aria-label="Workbench">
-      (workbench)
+      <appframe-surface id="workbench-main" key="workbench-main" reef-ignore>
+      (workbench-main space)
+      </appframe-surface>
     </section>
 
     <section class="bottom-panel${state.bottomOpen ? '' : ' is-collapsed'}" data-panel="bottom" aria-label="Bottom Panel">

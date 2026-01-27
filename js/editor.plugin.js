@@ -1,6 +1,8 @@
 import ExplorerActivity from "./editor.explorer-activity.js";
 import SearchActivity from "./editor.search-activity.js";
 
+import { bindSurface } from "./surface-binding.js";
+
 const DefaultEditorState = {
   docs: [],
   activeDocId: null,
@@ -57,7 +59,23 @@ class DocEditorDemo {
 
     setInterval(() => { this.store.incrCounter(); }, 1000); // DELETEME
 
+    this.setupWorkbenchView();
+
     this.loadDocs();
+  }
+
+  async setupWorkbenchView() {
+    const surfaceId = await this.api.newSurface("main");
+    bindSurface({
+      surfaceId,
+      template: () => {
+        const state = this.store.value;
+        return `
+          <h1>Hi there... editor plugin took this over</h1>
+          <pre>${state.counter}</pre>`;
+      },
+      signals: [this.store.value.signalName],
+    });
   }
 
   // Load demo docs from local JSON.
@@ -152,14 +170,6 @@ export const plugin = {
 //       )}</pre>`;
 //     return body;
 //   }
-
-// // Create a 3-letter badge for a doc ID.
-// // findme doc
-// const getDocBadge = (docId) => {
-//   const parts = docId.split('.');
-//   const ext = parts.length > 1 ? parts.pop() : 'file';
-//   return ext.slice(0, 3).toUpperCase();
-// };
 
 
 // const tabItems = state.openTabs
